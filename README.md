@@ -357,3 +357,6 @@ For questions or support, contact: [Your Contact Info]
 ---
 
 **Built with ❤️ for the modern travel industry**
+
+
+npx firebase-tools deploy --project primecarbar-dce43

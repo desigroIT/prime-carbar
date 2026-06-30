@@ -6,7 +6,7 @@ import Link from "next/link";
 import {
   Compass, MessageSquare,
   Send, Award, Shield, Check, Clock, ChevronDown, X, Anchor,
-  UserCheck, Sliders, ArrowRight
+  UserCheck, Sliders, ArrowRight, Loader2, Mail, ChevronLeft, ChevronRight
 } from "lucide-react";
 import Image from "next/image";
 import TopBar from "@/components/navigation/TopBar";
@@ -14,6 +14,7 @@ import Navbar from "@/components/navigation/Navbar";
 import Footer from "@/components/navigation/Footer";
 import ScrollTimePicker from "@/components/common/ScrollTimePicker";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { saveInquiry } from "@/utils/saveInquiry";
 
 // ─── TYPES & INTERFACES ──────────────────────────────────────────────────
 
@@ -21,6 +22,7 @@ interface ExcursionCard {
   id: string;
   title: string;
   image: string;
+  images: string[];
   highlights: string;
   duration: string;
   localized?: {
@@ -38,7 +40,19 @@ const excursionPackages: ExcursionCard[] = [
   {
     id: "yala-safari",
     title: "Yala Safari",
-    image: "/packages/ShoreExcursions/image1.jpg",
+    image: "/packages/ShoreExcursions/Yala-Safari/safari_in_yala_national_park_featured_fc46b48645.jpg",
+    images: [
+      "/packages/ShoreExcursions/Yala-Safari/safari_in_yala_national_park_featured_fc46b48645.jpg",
+      "/packages/ShoreExcursions/Yala-Safari/Birds-Yala-National-Park-Safari.jpg",
+      "/packages/ShoreExcursions/Yala-Safari/Yala-Deer.jpg",
+      "/packages/ShoreExcursions/Yala-Safari/caption.jpg",
+      "/packages/ShoreExcursions/Yala-Safari/images (1).jpeg",
+      "/packages/ShoreExcursions/Yala-Safari/images (2).jpeg",
+      "/packages/ShoreExcursions/Yala-Safari/images.jpeg",
+      "/packages/ShoreExcursions/Yala-Safari/lesser-whistling-duck.jpg",
+      "/packages/ShoreExcursions/Yala-Safari/lesserflamingo.jpg",
+      "/packages/ShoreExcursions/Yala-Safari/safari-parque-yala-589x392.avif"
+    ],
     highlights: "Explore Yala National Park & Spot Leopards",
     duration: "Full Day",
     localized: {
@@ -50,7 +64,15 @@ const excursionPackages: ExcursionCard[] = [
   {
     id: "udawalawa-safari",
     title: "Udawalawa Safari",
-    image: "/packages/ShoreExcursions/image2.jpg",
+    image: "/packages/ShoreExcursions/Udawalawa-Safari/udawalawe-national-park.jpg",
+    images: [
+      "/packages/ShoreExcursions/Udawalawa-Safari/udawalawe-national-park.jpg",
+      "/packages/ShoreExcursions/Udawalawa-Safari/47.jpg",
+      "/packages/ShoreExcursions/Udawalawa-Safari/a665c5ed-2380-48c7-ad37-13c5757ce2e6.avif",
+      "/packages/ShoreExcursions/Udawalawa-Safari/images (1).jpeg",
+      "/packages/ShoreExcursions/Udawalawa-Safari/images.jpeg",
+      "/packages/ShoreExcursions/Udawalawa-Safari/safari-parque-udawalawe-589x392.avif"
+    ],
     highlights: "Explore Udawalawa Elephant Sanctuary",
     duration: "Full Day",
     localized: {
@@ -62,7 +84,17 @@ const excursionPackages: ExcursionCard[] = [
   {
     id: "ridiyagama-safari",
     title: "Ridiyagama Safari",
-    image: "/packages/ShoreExcursions/image3.jpg",
+    image: "/packages/ShoreExcursions/Ridiyagama-Safari/Ridiyagama-Safari-Park.jpg",
+    images: [
+      "/packages/ShoreExcursions/Ridiyagama-Safari/Ridiyagama-Safari-Park.jpg",
+      "/packages/ShoreExcursions/Ridiyagama-Safari/1772137610627-394182958.png",
+      "/packages/ShoreExcursions/Ridiyagama-Safari/6e.jpg",
+      "/packages/ShoreExcursions/Ridiyagama-Safari/Ridiyagama-Safari-Park-800x840-1.jpg",
+      "/packages/ShoreExcursions/Ridiyagama-Safari/caption.jpg",
+      "/packages/ShoreExcursions/Ridiyagama-Safari/images (1).jpeg",
+      "/packages/ShoreExcursions/Ridiyagama-Safari/images.jpeg",
+      "/packages/ShoreExcursions/Ridiyagama-Safari/ridiyagama-04.webp"
+    ],
     highlights: "Explore Ridiyagama Open Safari Park",
     duration: "Full Day",
     localized: {
@@ -74,7 +106,14 @@ const excursionPackages: ExcursionCard[] = [
   {
     id: "mulgirigala-temple",
     title: "Mulgirigala Temple",
-    image: "/packages/ShoreExcursions/image4.jpg",
+    image: "/packages/ShoreExcursions/Mulgirigala-Temple/mulgirigala-rock-temple.jpg",
+    images: [
+      "/packages/ShoreExcursions/Mulgirigala-Temple/mulgirigala-rock-temple.jpg",
+      "/packages/ShoreExcursions/Mulgirigala-Temple/MK1.jpg",
+      "/packages/ShoreExcursions/Mulgirigala-Temple/MULKIRIGALA-ROCK-TEMPLE-1.jpg",
+      "/packages/ShoreExcursions/Mulgirigala-Temple/mulkirigala-IMG_6730.webp",
+      "/packages/ShoreExcursions/Mulgirigala-Temple/thumbnail-large.jpg"
+    ],
     highlights: "Ancient Rock Temple & Scenic Views",
     duration: "Half Day",
     localized: {
@@ -86,7 +125,20 @@ const excursionPackages: ExcursionCard[] = [
   {
     id: "hambantota-bird",
     title: "Hambantota Bird Centre",
-    image: "/packages/ShoreExcursions/image5.jpeg",
+    image: "/packages/ShoreExcursions/Hambantota-Bird-Centre/Bird-Park-Hambantota-01-e1714210197425.jpg",
+    images: [
+      "/packages/ShoreExcursions/Hambantota-Bird-Centre/Bird-Park-Hambantota-01-e1714210197425.jpg",
+      "/packages/ShoreExcursions/Hambantota-Bird-Centre/Bird-Park-Hambantota-02-e1714210269156.jpg",
+      "/packages/ShoreExcursions/Hambantota-Bird-Centre/birds-park-04.webp",
+      "/packages/ShoreExcursions/Hambantota-Bird-Centre/birds-park-12.webp",
+      "/packages/ShoreExcursions/Hambantota-Bird-Centre/images (1).jpeg",
+      "/packages/ShoreExcursions/Hambantota-Bird-Centre/images (2).jpeg",
+      "/packages/ShoreExcursions/Hambantota-Bird-Centre/images (3).jpeg",
+      "/packages/ShoreExcursions/Hambantota-Bird-Centre/images (4).jpeg",
+      "/packages/ShoreExcursions/Hambantota-Bird-Centre/images (5).jpeg",
+      "/packages/ShoreExcursions/Hambantota-Bird-Centre/images.jpeg",
+      "/packages/ShoreExcursions/Hambantota-Bird-Centre/nd4Z2I9VqfaNZNZtCRnki2kJydT4AxpQZqOStLCc.jpg"
+    ],
     highlights: "Hambantota City & Bird Research Lagoon",
     duration: "Half Day",
     localized: {
@@ -98,7 +150,15 @@ const excursionPackages: ExcursionCard[] = [
   {
     id: "galle-fort",
     title: "Galle Fort",
-    image: "/packages/ShoreExcursions/image6.jpeg",
+    image: "/packages/ShoreExcursions/Galle-Fort/Galle-Clock-Tower-02-819x1024.webp",
+    images: [
+      "/packages/ShoreExcursions/Galle-Fort/Galle-Clock-Tower-02-819x1024.webp",
+      "/packages/ShoreExcursions/Galle-Fort/515879655.jpg",
+      "/packages/ShoreExcursions/Galle-Fort/577041478.jpg",
+      "/packages/ShoreExcursions/Galle-Fort/d2c54ee1-3c98-445d-b3c5-55eae274c55e-gallefort-galle-Srilanka-SS.jpeg-scaled.jpg",
+      "/packages/ShoreExcursions/Galle-Fort/galle-fort-night-walk-2.jpg",
+      "/packages/ShoreExcursions/Galle-Fort/images.jpeg"
+    ],
     highlights: "Explore Galle Fort, Colonial Streets & Shopping",
     duration: "Full Day",
     localized: {
@@ -110,7 +170,14 @@ const excursionPackages: ExcursionCard[] = [
   {
     id: "tea-estate",
     title: "Tea Estate & Tasting",
-    image: "/packages/ShoreExcursions/image7.jpeg",
+    image: "/packages/ShoreExcursions/Tea-Estate-Tasting/Tea-Country-Sri-Lanka-AdobeStock_139544302-2400x1400-f50_50.jpg",
+    images: [
+      "/packages/ShoreExcursions/Tea-Estate-Tasting/Tea-Country-Sri-Lanka-AdobeStock_139544302-2400x1400-f50_50.jpg",
+      "/packages/ShoreExcursions/Tea-Estate-Tasting/Kandy-Tea-Plantations.jpg",
+      "/packages/ShoreExcursions/Tea-Estate-Tasting/images (1).jpeg",
+      "/packages/ShoreExcursions/Tea-Estate-Tasting/images.jpeg",
+      "/packages/ShoreExcursions/Tea-Estate-Tasting/rothschild-dscf5045-1200_orig.jpg"
+    ],
     highlights: "Tea Plantation Walk, Factory Tour & Tasting",
     duration: "Half Day",
     localized: {
@@ -122,7 +189,15 @@ const excursionPackages: ExcursionCard[] = [
   {
     id: "colombo-city",
     title: "Colombo City Tour",
-    image: "/packages/ShoreExcursions/image8.jpeg",
+    image: "/packages/ShoreExcursions/Colombo-City-Tour/lotus-tower-colombo-sri-lanka-11.jpg.webp",
+    images: [
+      "/packages/ShoreExcursions/Colombo-City-Tour/lotus-tower-colombo-sri-lanka-11.jpg.webp",
+      "/packages/ShoreExcursions/Colombo-City-Tour/55.jpg",
+      "/packages/ShoreExcursions/Colombo-City-Tour/60.jpg",
+      "/packages/ShoreExcursions/Colombo-City-Tour/ColomboCityHalfDayTour-Klook.jpg",
+      "/packages/ShoreExcursions/Colombo-City-Tour/ColomboCityTourHalf-dayPrivateAllInclusiveTour-Klook.jpg",
+      "/packages/ShoreExcursions/Colombo-City-Tour/The-Jami-Ul-Alfar-Mosque-in-Colombo-Sri-Lanka-seen-on-a-full-city-tour.jpg"
+    ],
     highlights: "Colombo Highlights, Colonial Elegance & Bazaar",
     duration: "Full Day",
     localized: {
@@ -134,7 +209,16 @@ const excursionPackages: ExcursionCard[] = [
   {
     id: "pinnawala-tea",
     title: "Pinnawala & Tea Experience",
-    image: "/packages/ShoreExcursions/image9.jpeg",
+    image: "/packages/ShoreExcursions/Pinnawala-Tea-Experienc/pinnawala-elephant-orphanage-and-tea-plantation-visit-hero.jpg",
+    images: [
+      "/packages/ShoreExcursions/Pinnawala-Tea-Experienc/pinnawala-elephant-orphanage-and-tea-plantation-visit-hero.jpg",
+      "/packages/ShoreExcursions/Pinnawala-Tea-Experienc/472707196.jpg",
+      "/packages/ShoreExcursions/Pinnawala-Tea-Experienc/AdobeStock_317753997.avif",
+      "/packages/ShoreExcursions/Pinnawala-Tea-Experienc/day-tour-240815-htdT2X.jpg",
+      "/packages/ShoreExcursions/Pinnawala-Tea-Experienc/images (1).jpeg",
+      "/packages/ShoreExcursions/Pinnawala-Tea-Experienc/images.jpeg",
+      "/packages/ShoreExcursions/Pinnawala-Tea-Experienc/ogb982qfnhjowvk8cqbs.jpg"
+    ],
     highlights: "Elephant Orphanage & Tea Tasting Session",
     duration: "Full Day",
     localized: {
@@ -146,7 +230,15 @@ const excursionPackages: ExcursionCard[] = [
   {
     id: "kandy-temple",
     title: "Kandy & Tooth Temple",
-    image: "/packages/ShoreExcursions/image10.jpg",
+    image: "/packages/ShoreExcursions/Kandy-Tooth-Temple/temple-of-the-sacred-tooth-relic-kandy.jpg",
+    images: [
+      "/packages/ShoreExcursions/Kandy-Tooth-Temple/temple-of-the-sacred-tooth-relic-kandy.jpg",
+      "/packages/ShoreExcursions/Kandy-Tooth-Temple/7078-desktop-banner.jpg",
+      "/packages/ShoreExcursions/Kandy-Tooth-Temple/LK60000B03-07-E.webp",
+      "/packages/ShoreExcursions/Kandy-Tooth-Temple/gallery_Temple_Of_The_Tooth_Relic.jpg",
+      "/packages/ShoreExcursions/Kandy-Tooth-Temple/kandy-lake-and-the-temple.jpg",
+      "/packages/ShoreExcursions/Kandy-Tooth-Temple/kandy-temple-tooth-1200.webp"
+    ],
     highlights: "Sacred Temple of the Tooth & Cultural Capital",
     duration: "Full Day",
     localized: {
@@ -158,7 +250,15 @@ const excursionPackages: ExcursionCard[] = [
   {
     id: "sigiriya-dambulla",
     title: "Sigiriya & Dambulla",
-    image: "/packages/ShoreExcursions/image11.jpg",
+    image: "/packages/ShoreExcursions/sigiriya/Seated+Buddhas+at+Dambulla+Cave+Temple.webp",
+    images: [
+      "/packages/ShoreExcursions/sigiriya/Seated+Buddhas+at+Dambulla+Cave+Temple.webp",
+      "/packages/ShoreExcursions/sigiriya/d4.jpg",
+      "/packages/ShoreExcursions/sigiriya/golden-cave-temple-in.jpg",
+      "/packages/ShoreExcursions/sigiriya/images (1).jpeg",
+      "/packages/ShoreExcursions/sigiriya/images.jpeg",
+      "/packages/ShoreExcursions/sigiriya/sag6.jpg"
+    ],
     highlights: "Sigiriya Lion Rock & Golden Cave Temple",
     duration: "Full Day",
     localized: {
@@ -170,7 +270,17 @@ const excursionPackages: ExcursionCard[] = [
   {
     id: "ella-hills",
     title: "Ella Misty Hills",
-    image: "/packages/ShoreExcursions/image12.jpeg",
+    image: "/packages/ShoreExcursions/Ella-Misty-Hills/nine-arch-bridge-demodara-sri-lanka-945x630.webp",
+    images: [
+      "/packages/ShoreExcursions/Ella-Misty-Hills/nine-arch-bridge-demodara-sri-lanka-945x630.webp",
+      "/packages/ShoreExcursions/Ella-Misty-Hills/LK94008788-01-E.webp",
+      "/packages/ShoreExcursions/Ella-Misty-Hills/experiance-header-mob-4.jpg",
+      "/packages/ShoreExcursions/Ella-Misty-Hills/images (1).jpeg",
+      "/packages/ShoreExcursions/Ella-Misty-Hills/images (2).jpeg",
+      "/packages/ShoreExcursions/Ella-Misty-Hills/images.jpeg",
+      "/packages/ShoreExcursions/Ella-Misty-Hills/mini-adams-peak-2-5.jpg",
+      "/packages/ShoreExcursions/Ella-Misty-Hills/rawana-waterfall-in-ella.jpg"
+    ],
     highlights: "Nine Arch Bridge, Little Adams Peak & Waterfalls",
     duration: "Full Day",
     localized: {
@@ -181,10 +291,250 @@ const excursionPackages: ExcursionCard[] = [
   }
 ];
 
+
+// ─── CAROUSEL & LIGHTBOX COMPONENTS ───────────────────────────────────────
+
+function PackageImageCarousel({
+  images,
+  title,
+  onImageClick
+}: {
+  images: string[];
+  title: string;
+  onImageClick: (index: number) => void;
+}) {
+  const [currentIndex, setCurrentIndex] = React.useState(0);
+  const [isHovered, setIsHovered] = React.useState(false);
+
+  React.useEffect(() => {
+    if (isHovered || !images || images.length <= 1) return;
+    const interval = setInterval(() => {
+      setCurrentIndex((prev) => (prev + 1) % images.length);
+    }, 4000);
+    return () => clearInterval(interval);
+  }, [isHovered, images?.length]);
+
+  const handlePrev = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setCurrentIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1));
+  };
+
+  const handleNext = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setCurrentIndex((prev) => (prev + 1) % images.length);
+  };
+
+  if (!images || images.length === 0) return null;
+
+  return (
+    <div
+      className="relative w-full h-full overflow-hidden group select-none cursor-pointer"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      onClick={() => onImageClick(currentIndex)}
+    >
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={currentIndex}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.5 }}
+          className="absolute inset-0 w-full h-full"
+        >
+          <Image
+            src={images[currentIndex]}
+            alt={`${title} - image ${currentIndex + 1}`}
+            fill
+            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+            className="object-cover transition-transform duration-700 group-hover:scale-105"
+            priority={currentIndex === 0}
+          />
+        </motion.div>
+      </AnimatePresence>
+
+      <div className="absolute inset-0 bg-gradient-to-t from-[#062414] via-transparent to-transparent opacity-80" />
+
+      {images.length > 1 && (
+        <>
+          <button
+            onClick={handlePrev}
+            className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-[#061c11]/80 hover:bg-[#c5a059] border border-[#c5a059]/40 hover:border-[#c5a059] flex items-center justify-center text-white hover:text-[#061c11] opacity-0 group-hover:opacity-100 transition-all duration-300 z-10"
+            aria-label="Previous image"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <button
+            onClick={handleNext}
+            className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-[#061c11]/80 hover:bg-[#c5a059] border border-[#c5a059]/40 hover:border-[#c5a059] flex items-center justify-center text-white hover:text-[#061c11] opacity-0 group-hover:opacity-100 transition-all duration-300 z-10"
+            aria-label="Next image"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </>
+      )}
+
+      {images.length > 1 && (
+        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex space-x-1.5 z-10 bg-black/30 px-2.5 py-1 rounded-full backdrop-blur-sm">
+          {images.map((_, index) => (
+            <button
+              key={index}
+              onClick={(e) => {
+                e.stopPropagation();
+                setCurrentIndex(index);
+              }}
+              className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${index === currentIndex
+                ? "bg-[#c5a059] w-3"
+                : "bg-white/40 hover:bg-white/70"
+                }`}
+              aria-label={`Go to slide ${index + 1}`}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ImageLightbox({
+  images,
+  initialIndex,
+  title,
+  onClose
+}: {
+  images: string[];
+  initialIndex: number;
+  title: string;
+  onClose: () => void;
+}) {
+  const [currentIndex, setCurrentIndex] = React.useState(initialIndex);
+
+  React.useEffect(() => {
+    setCurrentIndex(initialIndex);
+  }, [initialIndex]);
+
+  const handlePrev = () => {
+    setCurrentIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1));
+  };
+
+  const handleNext = () => {
+    setCurrentIndex((prev) => (prev + 1) % images.length);
+  };
+
+  React.useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "ArrowLeft") {
+        handlePrev();
+      } else if (e.key === "ArrowRight") {
+        handleNext();
+      } else if (e.key === "Escape") {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [images.length]);
+
+  return (
+    <AnimatePresence>
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="fixed inset-0 z-[100] w-screen h-screen bg-black/90 backdrop-blur-md select-none overflow-hidden flex flex-col items-center justify-center py-12 px-4"
+      >
+        <button
+          onClick={onClose}
+          className="absolute top-6 right-6 z-30 flex items-center justify-center w-12 h-12 rounded-full bg-white/10 hover:bg-[#c5a059] border border-white/10 hover:border-[#c5a059] text-white hover:text-[#061c11] transition-all duration-300 backdrop-blur-sm cursor-pointer shadow-lg"
+          aria-label="Close preview"
+        >
+          <X className="w-6 h-6" />
+        </button>
+
+        {images.length > 1 && (
+          <button
+            onClick={handlePrev}
+            className="absolute left-4 md:left-8 top-1/2 -translate-y-1/2 z-30 w-12 h-12 md:w-14 md:h-14 rounded-full bg-white/10 hover:bg-[#c5a059] border border-white/10 hover:border-[#c5a059] flex items-center justify-center text-white hover:text-[#061c11] transition-all duration-300 backdrop-blur-sm cursor-pointer shadow-lg"
+            aria-label="Previous image"
+          >
+            <ChevronLeft className="w-6 h-6 md:w-8 md:h-8" />
+          </button>
+        )}
+
+        <div className="relative w-full max-w-4xl h-[55vh] md:h-[70vh] rounded-2xl overflow-hidden border border-[#c5a059]/40 bg-[#061c11] shadow-2xl z-20">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={currentIndex}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.3 }}
+              className="absolute inset-0 w-full h-full"
+            >
+              <Image
+                src={images[currentIndex]}
+                alt={`${title} - Preview ${currentIndex + 1}`}
+                fill
+                sizes="(max-width: 768px) 100vw, 80vw"
+                className="object-cover"
+                priority
+              />
+            </motion.div>
+          </AnimatePresence>
+
+          <div className="absolute bottom-0 inset-x-0 h-24 bg-gradient-to-t from-black/90 via-black/40 to-transparent pointer-events-none z-10" />
+
+          <div className="absolute bottom-4 left-0 right-0 text-center z-20 px-6">
+            <p className="font-cinzel text-base md:text-xl font-bold text-[#c5a059] tracking-wider mb-1 drop-shadow-md">
+              {title}
+            </p>
+            <p className="font-marcellus text-[10px] md:text-xs text-white/70 tracking-widest uppercase drop-shadow-md">
+              Image {currentIndex + 1} of {images.length}
+            </p>
+          </div>
+        </div>
+
+        {images.length > 1 && (
+          <button
+            onClick={handleNext}
+            className="absolute right-4 md:right-8 top-1/2 -translate-y-1/2 z-30 w-12 h-12 md:w-14 md:h-14 rounded-full bg-white/10 hover:bg-[#c5a059] border border-white/10 hover:border-[#c5a059] flex items-center justify-center text-white hover:text-[#061c11] transition-all duration-300 backdrop-blur-sm cursor-pointer shadow-lg"
+            aria-label="Next image"
+          >
+            <ChevronRight className="w-6 h-6 md:w-8 md:h-8" />
+          </button>
+        )}
+      </motion.div>
+    </AnimatePresence>
+  );
+}
+
 export default function ShoreExcursionsPage() {
+
   const { t, language } = useLanguage();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedExcursion, setSelectedExcursion] = useState<ExcursionCard | null>(null);
+  const [emailStatus, setEmailStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
+
+  const [lightboxData, setLightboxData] = useState<{
+    isOpen: boolean;
+    images: string[];
+    initialIndex: number;
+    title: string;
+  }>({
+    isOpen: false,
+    images: [],
+    initialIndex: 0,
+    title: ""
+  });
+
+  const handleImageClick = (images: string[], index: number, title: string) => {
+    setLightboxData({
+      isOpen: true,
+      images,
+      initialIndex: index,
+      title
+    });
+  };
   const [formData, setFormData] = useState({
     date: "",
     time: "",
@@ -229,45 +579,66 @@ export default function ShoreExcursionsPage() {
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Prepare email content
-    const emailSubject = `Shore Excursion Inquiry - ${formData.destination}`;
-    const emailBody = `
-Shore Excursion Booking Request
-
-Date: ${formData.date}
-Time: ${formData.time}
-Pickup Location: ${formData.pickup}
-Destination: ${formData.destination}
-Vehicle Type: ${formData.vehicleType}
-Passengers: ${formData.passengers}
-Luggage: ${formData.luggage}
-Special Requests: ${formData.requests}
-
----
-This inquiry was submitted from PrimeCarbar Travels Shore Excursions page.
-    `.trim();
-
-    // Create mailto link
-    const mailtoLink = `mailto:nirnampcode76@gmail.com?subject=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(emailBody)}`;
-
-    // Open email client
-    window.location.href = mailtoLink;
-
-    // Close modal after a short delay
-    setTimeout(() => {
-      closeModal();
-      // Reset form
-      setFormData({
-        date: "",
-        time: "",
-        pickup: "",
-        destination: "",
-        vehicleType: "Car / Sedan",
-        passengers: "1 Pax",
-        luggage: "1 Bag",
-        requests: ""
+    setEmailStatus("submitting");
+    try {
+      const res = await fetch("https://formsubmit.co/ajax/primecarbar@gmail.com", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify({
+          Date: formData.date,
+          Time: formData.time,
+          Pickup_Location: formData.pickup,
+          Destination: formData.destination,
+          Vehicle_Type: formData.vehicleType,
+          Passengers: formData.passengers,
+          Luggage: formData.luggage,
+          Special_Requests: formData.requests || "No special requests",
+          _subject: `New Shore Excursion Quote Request from ${formData.destination}`,
+          _template: "table"
+        }),
       });
-    }, 500);
+
+      if (!res.ok) {
+        throw new Error("Failed to send quote request via email");
+      }
+
+      setEmailStatus("success");
+
+      // Save to Firebase Firestore
+      await saveInquiry("shore-excursions", {
+        Date: formData.date,
+        Time: formData.time,
+        Pickup_Location: formData.pickup,
+        Destination: formData.destination,
+        Vehicle_Type: formData.vehicleType,
+        Passengers: formData.passengers,
+        Luggage: formData.luggage,
+        Special_Requests: formData.requests || "No special requests",
+      });
+      // Reset form & close modal after 3 seconds on success
+      setTimeout(() => {
+        setFormData({
+          date: "",
+          time: "",
+          pickup: "",
+          destination: "",
+          vehicleType: "Car / Sedan",
+          passengers: "1 Pax",
+          luggage: "1 Bag",
+          requests: ""
+        });
+        setEmailStatus("idle");
+        closeModal();
+      }, 3000);
+    } catch (err) {
+      console.error("Email submission error:", err);
+      setEmailStatus("error");
+      alert("Failed to send your quote request via email. Please check your network or try again.");
+      setEmailStatus("idle");
+    }
   };
 
   const scrollToSection = (id: string) => {
@@ -628,6 +999,9 @@ This inquiry was submitted from PrimeCarbar Travels Shore Excursions page.
           transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1) !important;
           border-radius: 1rem !important;
           overflow: hidden !important;
+          display: flex !important;
+          flex-direction: column !important;
+          justify-content: space-between !important;
         }
 
         .luxury-vertical-card:hover {
@@ -740,17 +1114,17 @@ This inquiry was submitted from PrimeCarbar Travels Shore Excursions page.
             fill
             priority
             className="object-cover object-center"
-            style={{ opacity: 0.5, filter: "brightness(0.9) contrast(1.05)" }}
+            style={{ opacity: 0.85, filter: "brightness(1.0) contrast(1.05)" }}
             placeholder="blur"
             blurDataURL={`data:image/svg+xml;base64,${typeof window === 'undefined' ? Buffer.from('<svg width="1920" height="1080" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><defs><linearGradient id="g"><stop stop-color="#333" offset="20%" /><stop stop-color="#222" offset="50%" /><stop stop-color="#333" offset="70%" /></linearGradient></defs><rect width="1920" height="1080" fill="#333" /><rect id="r" width="1920" height="1080" fill="url(#g)" /><animate xlink:href="#r" attributeName="x" from="-1920" to="1920" dur="1s" repeatCount="indefinite"  /></svg>').toString('base64') : window.btoa('<svg width="1920" height="1080" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><defs><linearGradient id="g"><stop stop-color="#333" offset="20%" /><stop stop-color="#222" offset="50%" /><stop stop-color="#333" offset="70%" /></linearGradient></defs><rect width="1920" height="1080" fill="#333" /><rect id="r" width="1920" height="1080" fill="url(#g)" /><animate xlink:href="#r" attributeName="x" from="-1920" to="1920" dur="1s" repeatCount="indefinite"  /></svg>')}`}
           />
         </div>
 
         {/* Dark Green Gradient Overlay */}
-        <div 
+        <div
           className="absolute inset-0 pointer-events-none"
-          style={{ 
-            background: "linear-gradient(to bottom, rgba(4, 38, 24, 0.4) 0%, rgba(4, 38, 24, 0.85) 100%)"
+          style={{
+            background: "linear-gradient(to bottom, rgba(4, 38, 24, 0.1) 0%, rgba(4, 38, 24, 0.4) 100%)"
           }}
         />
 
@@ -760,10 +1134,10 @@ This inquiry was submitted from PrimeCarbar Travels Shore Excursions page.
 
         {/* Hero Split Grid Container */}
         <div className="relative z-30 max-w-7xl mx-auto px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center w-full">
-          
+
           {/* Left Column (Hero Content Showcase) */}
           <div className="lg:col-span-7 text-center lg:text-left flex flex-col items-center lg:items-start space-y-6">
-            
+
             {/* Cruise Ship Icon */}
             <div className="text-[#c5a059] flex flex-col items-center lg:items-start">
               <svg className="w-14 h-8 text-[#c5a059]/80" viewBox="0 0 100 40" fill="currentColor">
@@ -794,9 +1168,9 @@ This inquiry was submitted from PrimeCarbar Travels Shore Excursions page.
             <div className="relative w-48 h-24 flex items-center justify-center pt-2">
               <svg className="w-36 h-24 text-[#c5a059] drop-shadow-2xl" viewBox="0 0 200 120" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M10,95 C50,105 70,85 100,95 C130,105 150,85 190,95" stroke="#c5a059" strokeWidth="2" strokeLinecap="round" />
-                <path d="M30,105 C60,112 90,100 120,108 C150,115 170,100 185,105" stroke="#c5a059" strokeWidth="1" strokeLinecap="round" opacity="0.6"/>
-                <path d="M100,90 C95,60 70,35 45,30 C30,28 25,35 30,40 C45,52 68,58 90,75 C95,50 90,20 100,10 C110,20 105,50 110,75 C132,58 155,52 170,40 C175,35 170,28 155,30 C130,35 105,60 100,90 Z" 
-                      fill="url(#whaleGrad)" stroke="#c5a059" strokeWidth="1.5" />
+                <path d="M30,105 C60,112 90,100 120,108 C150,115 170,100 185,105" stroke="#c5a059" strokeWidth="1" strokeLinecap="round" opacity="0.6" />
+                <path d="M100,90 C95,60 70,35 45,30 C30,28 25,35 30,40 C45,52 68,58 90,75 C95,50 90,20 100,10 C110,20 105,50 110,75 C132,58 155,52 170,40 C175,35 170,28 155,30 C130,35 105,60 100,90 Z"
+                  fill="url(#whaleGrad)" stroke="#c5a059" strokeWidth="1.5" />
                 <defs>
                   <linearGradient id="whaleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                     <stop offset="0%" stopColor="#042618" />
@@ -808,7 +1182,7 @@ This inquiry was submitted from PrimeCarbar Travels Shore Excursions page.
             </div>
 
             {/* Action button */}
-            <motion.button 
+            <motion.button
               whileHover={{ scale: 1.04 }}
               whileTap={{ scale: 0.98 }}
               onClick={() => scrollToSection("excursions-grid-container")}
@@ -816,7 +1190,7 @@ This inquiry was submitted from PrimeCarbar Travels Shore Excursions page.
             >
               {getLabel("exploreBtn")}
             </motion.button>
-            
+
           </div>
 
           {/* Right Column (Booking Form Showcase) */}
@@ -833,8 +1207,8 @@ This inquiry was submitted from PrimeCarbar Travels Shore Excursions page.
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[9px] font-bold uppercase tracking-wider mb-1 font-marcellus text-[#c5a059]">{getLabel("dateLabel")}</label>
-                    <input 
-                      type="date" 
+                    <input
+                      type="date"
                       name="date"
                       required
                       value={formData.date}
@@ -855,8 +1229,8 @@ This inquiry was submitted from PrimeCarbar Travels Shore Excursions page.
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[9px] font-bold uppercase tracking-wider mb-1 font-marcellus text-[#c5a059]">{getLabel("pickupLabel")}</label>
-                    <input 
-                      type="text" 
+                    <input
+                      type="text"
                       name="pickup"
                       required
                       value={formData.pickup}
@@ -867,8 +1241,8 @@ This inquiry was submitted from PrimeCarbar Travels Shore Excursions page.
                   </div>
                   <div>
                     <label className="block text-[9px] font-bold uppercase tracking-wider mb-1 font-marcellus text-[#c5a059]">{getLabel("destLabel")}</label>
-                    <input 
-                      type="text" 
+                    <input
+                      type="text"
                       name="destination"
                       required
                       value={formData.destination}
@@ -882,7 +1256,7 @@ This inquiry was submitted from PrimeCarbar Travels Shore Excursions page.
                 <div className="grid grid-cols-3 gap-3">
                   <div>
                     <label className="block text-[9px] font-bold uppercase tracking-wider mb-1 font-marcellus text-[#c5a059]">{getLabel("vehicleLabel")}</label>
-                    <select 
+                    <select
                       name="vehicleType"
                       value={formData.vehicleType}
                       onChange={handleInputChange}
@@ -899,13 +1273,13 @@ This inquiry was submitted from PrimeCarbar Travels Shore Excursions page.
 
                   <div>
                     <label className="block text-[9px] font-bold uppercase tracking-wider mb-1 font-marcellus text-[#c5a059]">{getLabel("paxLabel")}</label>
-                    <select 
+                    <select
                       name="passengers"
                       value={formData.passengers}
                       onChange={handleInputChange}
                       className="w-full px-1 py-2 rounded-lg text-[10px] form-input-luxury"
                     >
-                      {[1,2,3,4,5,6,7,8,9,10].map(n => (
+                      {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => (
                         <option key={n} value={`${n} Pax`}>{n} Pax</option>
                       ))}
                       <option value="10+">10+</option>
@@ -914,13 +1288,13 @@ This inquiry was submitted from PrimeCarbar Travels Shore Excursions page.
 
                   <div>
                     <label className="block text-[9px] font-bold uppercase tracking-wider mb-1 font-marcellus text-[#c5a059]">{getLabel("bagsLabel")}</label>
-                    <select 
+                    <select
                       name="luggage"
                       value={formData.luggage}
                       onChange={handleInputChange}
                       className="w-full px-1 py-2 rounded-lg text-[10px] form-input-luxury"
                     >
-                      {[0,1,2,3,4,5,6,7,8].map(n => (
+                      {[0, 1, 2, 3, 4, 5, 6, 7, 8].map(n => (
                         <option key={n} value={`${n} Bag${n !== 1 ? 's' : ''}`}>{n} Bag{n !== 1 ? "s" : ""}</option>
                       ))}
                     </select>
@@ -929,7 +1303,7 @@ This inquiry was submitted from PrimeCarbar Travels Shore Excursions page.
 
                 <div>
                   <label className="block text-[9px] font-bold uppercase tracking-wider mb-1 font-marcellus text-[#c5a059]">{getLabel("requestsLabel")}</label>
-                  <textarea 
+                  <textarea
                     name="requests"
                     rows={2}
                     value={formData.requests}
@@ -951,17 +1325,17 @@ This inquiry was submitted from PrimeCarbar Travels Shore Excursions page.
               </form>
             </div>
           </div>
-          
+
         </div>
       </section>
 
       {/* ─── MAIN CONTENT AREA WITH DECORATIVE SIDE FRAMES ───────────────── */}
       <section id="excursions-grid-container" className="relative bg-[#0a2f1c] py-24 min-h-screen overflow-hidden">
-        
+
         {/* Responsive Side Borders (Left and Right Frame panels - visible on large desktops) */}
         <div className="absolute inset-y-0 left-0 w-28 pointer-events-none hidden xl:block z-10">
           <div className="sticky top-24 h-[80vh] w-full flex flex-col justify-between items-center py-12 px-4 cream-carved-side-panel">
-            
+
             <div className="text-[#c5a059] flex flex-col items-center">
               <svg className="w-12 h-12 text-[#c5a059]/70" viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="1.5">
                 <path d="M20,60 C25,55 35,50 45,52 C55,54 65,48 70,40 C75,35 80,45 85,55 C82,58 75,55 70,60 C65,65 60,70 58,80 L52,80 C50,75 52,65 48,60 C45,58 35,62 30,65 Z" />
@@ -995,7 +1369,7 @@ This inquiry was submitted from PrimeCarbar Travels Shore Excursions page.
 
         <div className="absolute inset-y-0 right-0 w-28 pointer-events-none hidden xl:block z-10">
           <div className="sticky top-24 h-[80vh] w-full flex flex-col justify-between items-center py-12 px-4 cream-carved-side-panel">
-            
+
             <div className="text-[#c5a059] flex flex-col items-center">
               <svg className="w-12 h-12 text-[#c5a059]/70 transform scale-x-[-1]" viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="1.5">
                 <path d="M20,60 C25,55 35,50 45,52 C55,54 65,48 70,40 C75,35 80,45 85,55 C82,58 75,55 70,60 C65,65 60,70 58,80 L52,80 C50,75 52,65 48,60 C45,58 35,62 30,65 Z" />
@@ -1029,7 +1403,7 @@ This inquiry was submitted from PrimeCarbar Travels Shore Excursions page.
 
         {/* Inner Content Container */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 xl:px-32 relative z-20">
-          
+
           {/* Header */}
           <div className="text-center mb-16">
             <span className="font-marcellus text-xs text-[#c5a059] tracking-[0.35em] uppercase block mb-3">{getLabel("collection")}</span>
@@ -1053,42 +1427,44 @@ This inquiry was submitted from PrimeCarbar Travels Shore Excursions page.
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.5, delay: idx * 0.05 }}
-                  className="luxury-vertical-card group cursor-pointer"
-                  onClick={() => openModal(pkg)}
+                  className="luxury-vertical-card group"
                 >
                   {/* Image Top */}
                   <div className="relative aspect-video w-full overflow-hidden bg-gray-100">
-                    <Image 
-                      src={pkg.image} 
-                      alt={localizedTitle} 
-                      fill
-                      className="object-cover transition-transform duration-700 group-hover:scale-110" 
-                      placeholder="blur"
-                      blurDataURL={`data:image/svg+xml;base64,${typeof window === 'undefined' ? Buffer.from('<svg width="700" height="475" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><defs><linearGradient id="g"><stop stop-color="#333" offset="20%" /><stop stop-color="#222" offset="50%" /><stop stop-color="#333" offset="70%" /></linearGradient></defs><rect width="700" height="475" fill="#333" /><rect id="r" width="700" height="475" fill="url(#g)" /><animate xlink:href="#r" attributeName="x" from="-700" to="700" dur="1s" repeatCount="indefinite"  /></svg>').toString('base64') : window.btoa('<svg width="700" height="475" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><defs><linearGradient id="g"><stop stop-color="#333" offset="20%" /><stop stop-color="#222" offset="50%" /><stop stop-color="#333" offset="70%" /></linearGradient></defs><rect width="700" height="475" fill="#333" /><rect id="r" width="700" height="475" fill="url(#g)" /><animate xlink:href="#r" attributeName="x" from="-700" to="700" dur="1s" repeatCount="indefinite"  /></svg>')}`}
+                    <PackageImageCarousel
+                      images={pkg.images}
+                      title={localizedTitle}
+                      onImageClick={(imgIdx) => handleImageClick(pkg.images, imgIdx, localizedTitle)}
                     />
                     <div className="absolute inset-3 border border-[#c5a059]/40 pointer-events-none rounded-lg z-10" />
-                    
+
                     {/* Duration Badge */}
-                    <div className="absolute top-4 right-4 text-[9px] font-bold tracking-widest uppercase px-3 py-1.5 duration-badge rounded-full shadow-md z-20"
-                         style={{ background: "#c5a059", color: "#042618" }}>
+                    <div className="absolute top-4 right-4 text-[10px] font-extrabold tracking-widest uppercase px-3 py-1.5 duration-badge rounded-full shadow-md z-20"
+                      style={{ background: "#e9c46a", color: "#000000" }}>
                       {localizedDuration}
                     </div>
                   </div>
 
                   {/* Content Container Bottom */}
-                  <div className="p-5 luxury-vertical-card-container flex flex-col justify-between min-h-[140px]">
+                  <div className="p-5 luxury-vertical-card-container flex flex-col justify-between flex-1 min-h-[160px]">
                     <div>
-                      <h3 className="font-cinzel text-base font-bold tracking-wide mb-1 leading-snug group-hover:text-white transition-colors duration-200">
+                      <h3 className="font-cinzel text-lg font-bold tracking-wide mb-2 leading-snug group-hover:text-white transition-colors duration-200">
                         {localizedTitle}
                       </h3>
-                      <p className="text-[11px] font-marcellus leading-relaxed line-clamp-3">
+                      <p className="text-xs md:text-sm font-marcellus leading-relaxed line-clamp-3">
                         {localizedHighlights}
                       </p>
                     </div>
-                    <div className="mt-4 flex items-center space-x-1 text-[#c5a059] text-[10px] font-bold uppercase tracking-widest group-hover:translate-x-1.5 transition-transform duration-300">
-                      <span>{getLabel("inquireNow")}</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </div>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openModal(pkg);
+                      }}
+                      className="mt-4 w-full py-2.5 rounded-lg bg-[#e9c46a] hover:bg-[#dfb15b] text-black font-bold text-[10px] tracking-widest uppercase transition-all duration-300 flex items-center justify-center space-x-1 shadow-md"
+                    >
+                      <span className="!text-black font-extrabold">{getLabel("inquireNow")}</span>
+                      <ArrowRight className="w-3.5 h-3.5 !text-black" />
+                    </button>
                   </div>
                 </motion.div>
               );
@@ -1101,7 +1477,7 @@ This inquiry was submitted from PrimeCarbar Travels Shore Excursions page.
       {/* ─── "WHY CHOOSE US?" CIRCULAR BADGES ────────────────────────────── */}
       <section className="py-24 bg-[#092918] border-t border-b border-[#c5a059]/30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          
+
           <div className="text-center mb-16">
             <span className="font-marcellus text-xs text-[#c5a059] tracking-[0.3em] uppercase block mb-3">{getLabel("credentialsTag")}</span>
             <h2 className="font-cinzel text-2xl md:text-3xl font-bold text-white tracking-wider">
@@ -1111,7 +1487,7 @@ This inquiry was submitted from PrimeCarbar Travels Shore Excursions page.
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 justify-items-center">
-            
+
             {/* Badge 1 */}
             <div className="flex flex-col items-center text-center max-w-[220px]">
               <div className="w-40 h-40 circular-badge-outer">
@@ -1182,7 +1558,7 @@ This inquiry was submitted from PrimeCarbar Travels Shore Excursions page.
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-            
+
             {/* Left Column (Key Promises) */}
             <div className="space-y-8">
               <div>
@@ -1199,8 +1575,8 @@ This inquiry was submitted from PrimeCarbar Travels Shore Excursions page.
                     <Check className="w-3.5 h-3.5 text-[#c5a059]" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-bold text-[#c5a059] tracking-wide mb-1">{getLabel("promise1Title")}</h4>
-                    <p className="text-xs text-white/70">{getLabel("promise1Desc")}</p>
+                    <h4 className="text-base md:text-lg font-bold text-[#c5a059] tracking-wide mb-1">{getLabel("promise1Title")}</h4>
+                    <p className="text-sm md:text-base text-white/75">{getLabel("promise1Desc")}</p>
                   </div>
                 </li>
 
@@ -1209,8 +1585,8 @@ This inquiry was submitted from PrimeCarbar Travels Shore Excursions page.
                     <Check className="w-3.5 h-3.5 text-[#c5a059]" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-bold text-[#c5a059] tracking-wide mb-1">{getLabel("promise2Title")}</h4>
-                    <p className="text-xs text-white/70">{getLabel("promise2Desc")}</p>
+                    <h4 className="text-base md:text-lg font-bold text-[#c5a059] tracking-wide mb-1">{getLabel("promise2Title")}</h4>
+                    <p className="text-sm md:text-base text-white/75">{getLabel("promise2Desc")}</p>
                   </div>
                 </li>
 
@@ -1219,8 +1595,8 @@ This inquiry was submitted from PrimeCarbar Travels Shore Excursions page.
                     <Check className="w-3.5 h-3.5 text-[#c5a059]" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-bold text-[#c5a059] tracking-wide mb-1">{getLabel("promise3Title")}</h4>
-                    <p className="text-xs text-white/70">{getLabel("promise3Desc")}</p>
+                    <h4 className="text-base md:text-lg font-bold text-[#c5a059] tracking-wide mb-1">{getLabel("promise3Title")}</h4>
+                    <p className="text-sm md:text-base text-white/75">{getLabel("promise3Desc")}</p>
                   </div>
                 </li>
 
@@ -1229,8 +1605,8 @@ This inquiry was submitted from PrimeCarbar Travels Shore Excursions page.
                     <Check className="w-3.5 h-3.5 text-[#c5a059]" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-bold text-[#c5a059] tracking-wide mb-1">{getLabel("promise4Title")}</h4>
-                    <p className="text-xs text-white/70">{getLabel("promise4Desc")}</p>
+                    <h4 className="text-base md:text-lg font-bold text-[#c5a059] tracking-wide mb-1">{getLabel("promise4Title")}</h4>
+                    <p className="text-sm md:text-base text-white/75">{getLabel("promise4Desc")}</p>
                   </div>
                 </li>
               </ul>
@@ -1239,10 +1615,10 @@ This inquiry was submitted from PrimeCarbar Travels Shore Excursions page.
             {/* Right Column (Luxury Fleet Showcase) */}
             <div className="rounded-2xl p-6 md:p-8 booking-form-luxury relative overflow-hidden space-y-6">
               <div className="absolute inset-0 bg-[#ebdcb9]/[0.01] pointer-events-none" />
-              
+
               <div className="mb-4 text-center border-b border-[#c5a059]/20 pb-4">
-                <span className="font-marcellus text-[10px] text-[#c5a059] tracking-[0.3em] font-semibold uppercase block mb-1">{getLabel("fleetTag")}</span>
-                <h3 className="font-cinzel text-lg font-bold text-white tracking-wider">{getLabel("fleetTitle")}</h3>
+                <span className="font-marcellus text-xs md:text-sm text-[#c5a059] tracking-[0.3em] font-semibold uppercase block mb-1">{getLabel("fleetTag")}</span>
+                <h3 className="font-cinzel text-xl md:text-2xl font-bold text-white tracking-wider">{getLabel("fleetTitle")}</h3>
               </div>
 
               <div className="space-y-4">
@@ -1274,13 +1650,13 @@ This inquiry was submitted from PrimeCarbar Travels Shore Excursions page.
                 ].map((vehicle, idx) => (
                   <div key={idx} className="p-4 rounded-xl border border-[#c5a059]/35 bg-[#02140c]/80 flex flex-col justify-between hover:border-[#c5a059] transition-colors duration-200">
                     <div className="flex justify-between items-start mb-1">
-                      <h4 className="font-cinzel text-sm font-bold text-[#c5a059]">{vehicle.name}</h4>
-                      <span className="text-[9px] text-[#c5a059] bg-[#ebdcb9]/15 px-2 py-0.5 rounded-full font-bold uppercase">{idx === 2 ? "Most Popular" : "Comfort Class"}</span>
+                      <h4 className="font-cinzel text-base md:text-lg font-bold text-[#c5a059]">{vehicle.name}</h4>
+                      <span className="text-[10px] md:text-xs text-[#c5a059] bg-[#ebdcb9]/15 px-2 py-0.5 rounded-full font-bold uppercase">{idx === 2 ? "Most Popular" : "Comfort Class"}</span>
                     </div>
-                    <p className="text-[11px] text-white/60 font-marcellus mb-2">{vehicle.desc}</p>
-                    <div className="flex flex-wrap justify-between items-center text-[10px] font-bold font-marcellus text-white/80 pt-1 border-t border-[#c5a059]/10">
+                    <p className="text-xs md:text-sm text-white/70 font-marcellus mb-2">{vehicle.desc}</p>
+                    <div className="flex flex-wrap justify-between items-center text-xs md:text-sm font-bold font-marcellus text-white/80 pt-1 border-t border-[#c5a059]/10">
                       <span>{vehicle.specs}</span>
-                      <span className="text-[#c5a059]/80 font-normal text-[9px]">{vehicle.features}</span>
+                      <span className="text-[#c5a059]/80 font-normal text-[10px] md:text-xs mt-1 md:mt-0">{vehicle.features}</span>
                     </div>
                   </div>
                 ))}
@@ -1343,132 +1719,162 @@ This inquiry was submitted from PrimeCarbar Travels Shore Excursions page.
 
               {/* Modal Body - Form */}
               <div className="p-6 max-h-[70vh] overflow-y-auto">
-                <form onSubmit={handleFormSubmit} className="space-y-4">
+                {emailStatus === "success" ? (
+                  <div className="flex flex-col items-center justify-center py-12 text-center">
+                    <motion.div
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      className="w-16 h-16 bg-[#c5a059]/20 text-[#c5a059] rounded-full flex items-center justify-center mb-4 border border-[#c5a059]/40"
+                    >
+                      <Check className="w-8 h-8" />
+                    </motion.div>
+                    <h3 className="font-cinzel text-xl font-bold text-white mb-2">Quote Request Sent!</h3>
+                    <p className="font-marcellus text-sm text-white/70 max-w-sm">
+                      Your request has been sent to our team. We will get back to you with a quotation via email as soon as possible.
+                    </p>
+                  </div>
+                ) : (
+                  <form onSubmit={handleFormSubmit} className="space-y-4">
 
-                  {/* Date & Time Row */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-[10px] font-bold uppercase tracking-wider mb-1.5 font-marcellus text-[#c5a059]">{getLabel("dateLabel")}</label>
-                      <input
-                        type="date"
-                        name="date"
+                    {/* Date & Time Row */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase tracking-wider mb-1.5 font-marcellus text-[#c5a059]">{getLabel("dateLabel")}</label>
+                        <input
+                          type="date"
+                          name="date"
+                          required
+                          value={formData.date}
+                          onChange={handleInputChange}
+                          className="w-full px-4 py-2.5 rounded-lg text-sm bg-[#061c11]/60 border border-[#c5a059]/40 text-white focus:outline-none focus:border-[#c5a059] transition-all"
+                        />
+                      </div>
+                      <ScrollTimePicker
+                        value={formData.time}
+                        onChange={(time) => setFormData((prev) => ({ ...prev, time }))}
+                        label={getLabel("timeLabel")}
                         required
-                        value={formData.date}
-                        onChange={handleInputChange}
-                        className="w-full px-4 py-2.5 rounded-lg text-sm bg-[#061c11]/60 border border-[#c5a059]/40 text-white focus:outline-none focus:border-[#c5a059] transition-all"
+                        labelColor="#c5a059"
+                        className="w-full"
                       />
                     </div>
-                    <ScrollTimePicker
-                      value={formData.time}
-                      onChange={(time) => setFormData((prev) => ({ ...prev, time }))}
-                      label={getLabel("timeLabel")}
-                      required
-                      labelColor="#c5a059"
-                      className="w-full"
-                    />
-                  </div>
 
-                  {/* Pickup & Destination Row */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Pickup & Destination Row */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase tracking-wider mb-1.5 font-marcellus text-[#c5a059]">{getLabel("pickupLabel")}</label>
+                        <input
+                          type="text"
+                          name="pickup"
+                          required
+                          value={formData.pickup}
+                          onChange={handleInputChange}
+                          placeholder="e.g. Colombo Harbor"
+                          className="w-full px-4 py-2.5 rounded-lg text-sm bg-[#061c11]/60 border border-[#c5a059]/40 text-white placeholder-white/30 focus:outline-none focus:border-[#c5a059] transition-all"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase tracking-wider mb-1.5 font-marcellus text-[#c5a059]">{getLabel("destLabel")}</label>
+                        <input
+                          type="text"
+                          name="destination"
+                          required
+                          value={formData.destination}
+                          onChange={handleInputChange}
+                          placeholder="Kandy & Tooth Temple"
+                          className="w-full px-4 py-2.5 rounded-lg text-sm bg-[#061c11]/60 border border-[#c5a059]/40 text-white placeholder-white/30 focus:outline-none focus:border-[#c5a059] transition-all"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Vehicle, Passengers, Luggage Row */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase tracking-wider mb-1.5 font-marcellus text-[#c5a059]">{getLabel("vehicleLabel")}</label>
+                        <select
+                          name="vehicleType"
+                          value={formData.vehicleType}
+                          onChange={handleInputChange}
+                          className="w-full px-4 py-2.5 rounded-lg text-sm bg-[#061c11] border border-[#c5a059]/40 text-white focus:outline-none focus:border-[#c5a059] transition-all"
+                        >
+                          <option value="Car / Sedan">Car / Sedan</option>
+                          <option value="SUV / 4WD">SUV / 4WD</option>
+                          <option value="Van / Minibus">Van / Minibus</option>
+                          <option value="Luxury Vehicle">Luxury Vehicle</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase tracking-wider mb-1.5 font-marcellus text-[#c5a059]">{t.servicesPage.paxSelect}</label>
+                        <select
+                          name="passengers"
+                          value={formData.passengers}
+                          onChange={handleInputChange}
+                          className="w-full px-4 py-2.5 rounded-lg text-sm bg-[#061c11] border border-[#c5a059]/40 text-white focus:outline-none focus:border-[#c5a059] transition-all"
+                        >
+                          {[1, 2, 3, 4, 5, 6, 7, 8].map(n => (
+                            <option key={n} value={`${n} Pax`}>{n} Pax</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase tracking-wider mb-1.5 font-marcellus text-[#c5a059]">{getLabel("bagsLabel")}</label>
+                        <select
+                          name="luggage"
+                          value={formData.luggage}
+                          onChange={handleInputChange}
+                          className="w-full px-4 py-2.5 rounded-lg text-sm bg-[#061c11] border border-[#c5a059]/40 text-white focus:outline-none focus:border-[#c5a059] transition-all"
+                        >
+                          {[0, 1, 2, 3, 4, 5, 6, 7, 8].map(n => (
+                            <option key={n} value={`${n} Bag${n !== 1 ? 's' : ''}`}>{n} Bag{n !== 1 ? 's' : ''}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    {/* Special Requests */}
                     <div>
-                      <label className="block text-[10px] font-bold uppercase tracking-wider mb-1.5 font-marcellus text-[#c5a059]">{getLabel("pickupLabel")}</label>
-                      <input
-                        type="text"
-                        name="pickup"
-                        required
-                        value={formData.pickup}
+                      <label className="block text-[10px] font-bold uppercase tracking-wider mb-1.5 font-marcellus text-[#c5a059]">{getLabel("requestsLabel")}</label>
+                      <textarea
+                        name="requests"
+                        rows={3}
+                        value={formData.requests}
                         onChange={handleInputChange}
-                        placeholder="e.g. Colombo Harbor"
-                        className="w-full px-4 py-2.5 rounded-lg text-sm bg-[#061c11]/60 border border-[#c5a059]/40 text-white placeholder-white/30 focus:outline-none focus:border-[#c5a059] transition-all"
+                        placeholder={getLabel("placeholderRequests")}
+                        className="w-full px-4 py-2.5 rounded-lg text-sm bg-[#061c11]/60 border border-[#c5a059]/40 text-white placeholder-white/30 focus:outline-none focus:border-[#c5a059] transition-all resize-none"
                       />
                     </div>
-                    <div>
-                      <label className="block text-[10px] font-bold uppercase tracking-wider mb-1.5 font-marcellus text-[#c5a059]">{getLabel("destLabel")}</label>
-                      <input
-                        type="text"
-                        name="destination"
-                        required
-                        value={formData.destination}
-                        onChange={handleInputChange}
-                        placeholder="Kandy & Tooth Temple"
-                        className="w-full px-4 py-2.5 rounded-lg text-sm bg-[#061c11]/60 border border-[#c5a059]/40 text-white placeholder-white/30 focus:outline-none focus:border-[#c5a059] transition-all"
-                      />
-                    </div>
-                  </div>
 
-                  {/* Vehicle, Passengers, Luggage Row */}
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div>
-                      <label className="block text-[10px] font-bold uppercase tracking-wider mb-1.5 font-marcellus text-[#c5a059]">{getLabel("vehicleLabel")}</label>
-                      <select
-                        name="vehicleType"
-                        value={formData.vehicleType}
-                        onChange={handleInputChange}
-                        className="w-full px-4 py-2.5 rounded-lg text-sm bg-[#061c11] border border-[#c5a059]/40 text-white focus:outline-none focus:border-[#c5a059] transition-all"
-                      >
-                        <option value="Car / Sedan">Car / Sedan</option>
-                        <option value="SUV / 4WD">SUV / 4WD</option>
-                        <option value="Van / Minibus">Van / Minibus</option>
-                        <option value="Luxury Vehicle">Luxury Vehicle</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-[10px] font-bold uppercase tracking-wider mb-1.5 font-marcellus text-[#c5a059]">{t.servicesPage.paxSelect}</label>
-                      <select
-                        name="passengers"
-                        value={formData.passengers}
-                        onChange={handleInputChange}
-                        className="w-full px-4 py-2.5 rounded-lg text-sm bg-[#061c11] border border-[#c5a059]/40 text-white focus:outline-none focus:border-[#c5a059] transition-all"
-                      >
-                        {[1, 2, 3, 4, 5, 6, 7, 8].map(n => (
-                          <option key={n} value={`${n} Pax`}>{n} Pax</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-[10px] font-bold uppercase tracking-wider mb-1.5 font-marcellus text-[#c5a059]">{getLabel("bagsLabel")}</label>
-                      <select
-                        name="luggage"
-                        value={formData.luggage}
-                        onChange={handleInputChange}
-                        className="w-full px-4 py-2.5 rounded-lg text-sm bg-[#061c11] border border-[#c5a059]/40 text-white focus:outline-none focus:border-[#c5a059] transition-all"
-                      >
-                        {[0, 1, 2, 3, 4, 5, 6, 7, 8].map(n => (
-                          <option key={n} value={`${n} Bag${n !== 1 ? 's' : ''}`}>{n} Bag{n !== 1 ? 's' : ''}</option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-
-                  {/* Special Requests */}
-                  <div>
-                    <label className="block text-[10px] font-bold uppercase tracking-wider mb-1.5 font-marcellus text-[#c5a059]">{getLabel("requestsLabel")}</label>
-                    <textarea
-                      name="requests"
-                      rows={3}
-                      value={formData.requests}
-                      onChange={handleInputChange}
-                      placeholder={getLabel("placeholderRequests")}
-                      className="w-full px-4 py-2.5 rounded-lg text-sm bg-[#061c11]/60 border border-[#c5a059]/40 text-white placeholder-white/30 focus:outline-none focus:border-[#c5a059] transition-all resize-none"
-                    />
-                  </div>
-
-                  {/* Submit Button */}
-                  <motion.button
-                    type="submit"
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    className="w-full py-4 rounded-lg font-bold text-sm tracking-wider uppercase font-marcellus text-[#042618] bg-[#c5a059] hover:bg-[#d4af6a] transition-all duration-300 shadow-lg flex items-center justify-center space-x-2 border-2 border-[#c5a059]"
-                  >
-                    <Send className="w-4 h-4" />
-                    <span>{getLabel("formSubmit")}</span>
-                  </motion.button>
-                </form>
+                    {/* Submit Button */}
+                    <motion.button
+                      type="submit"
+                      disabled={emailStatus === "submitting"}
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      className="w-full py-4 rounded-lg font-bold text-sm tracking-wider uppercase font-marcellus text-[#042618] bg-[#c5a059] hover:bg-[#d4af6a] transition-all duration-300 shadow-lg flex items-center justify-center space-x-2 border-2 border-[#c5a059] disabled:opacity-50"
+                    >
+                      {emailStatus === "submitting" ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Send className="w-4 h-4" />
+                      )}
+                      <span>{emailStatus === "submitting" ? "Sending..." : getLabel("formSubmit")}</span>
+                    </motion.button>
+                  </form>
+                )}
               </div>
             </motion.div>
           </div>
         )}
       </AnimatePresence>
+
+      {lightboxData.isOpen && (
+        <ImageLightbox
+          images={lightboxData.images}
+          initialIndex={lightboxData.initialIndex}
+          title={lightboxData.title}
+          onClose={() => setLightboxData((prev) => ({ ...prev, isOpen: false }))}
+        />
+      )}
 
       <Footer />
     </>

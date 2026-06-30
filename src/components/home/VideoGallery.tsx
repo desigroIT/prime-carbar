@@ -30,15 +30,8 @@ const videos: Video[] = [
   },
   {
     id: "3",
-    title: "Wildlife Safari Adventures",
-    thumbnail: "/youtube-thumbnails/image3.png",
-    videoUrl: "https://www.youtube.com/embed/F9ExcQXgLBY",
-    duration: "4:15",
-  },
-  {
-    id: "4",
     title: "Beaches & Water Sports",
-    thumbnail: "/youtube-thumbnails/image4.png",
+    thumbnail: "/youtube-thumbnails/image3.png",
     videoUrl: "https://www.youtube.com/embed/tj75Kak8dR0",
     duration: "6:30",
   },
@@ -80,7 +73,7 @@ export default function VideoGallery() {
         </motion.div>
 
         {/* Video Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {videos.map((video, index) => (
             <motion.div
               key={video.id}

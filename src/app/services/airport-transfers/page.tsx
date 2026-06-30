@@ -11,6 +11,7 @@ import ScrollTimePicker from "@/components/common/ScrollTimePicker";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { db } from "@/config/firebase";
 import { doc, onSnapshot } from "firebase/firestore";
+import { saveInquiry } from "@/utils/saveInquiry";
 
 // ─── Data ───────────────────────────────────────────────────────────────────
 
@@ -35,7 +36,7 @@ const fadeUp = {
 
 export default function AirportTransfersPage() {
   const { t, language } = useLanguage();
-  
+
   const [dbHero, setDbHero] = useState<any>(null);
   const [dbRatesConfig, setDbRatesConfig] = useState<any>(null);
   const [dbTable, setDbTable] = useState<any[] | null>(null);
@@ -81,8 +82,47 @@ export default function AirportTransfersPage() {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Send via email using FormSubmit
+    try {
+      await fetch("https://formsubmit.co/ajax/primecarbar@gmail.com", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify({
+          Date: form.date,
+          Time: form.time,
+          Pickup_Location: form.pickup,
+          Destination: form.destination,
+          Adults: form.adults,
+          Children: form.children,
+          Luggage: form.luggage,
+          Special_Requests: form.requests || "No special requests",
+          _subject: `New Airport Transfer Request - ${form.pickup} to ${form.destination}`,
+          _template: "table"
+        }),
+      });
+    } catch (err) {
+      console.error("Email submission error:", err);
+    }
+
+    // Save to Firebase Firestore
+    await saveInquiry("airport-transfers", {
+      Date: form.date,
+      Time: form.time,
+      Pickup_Location: form.pickup,
+      Destination: form.destination,
+      Adults: form.adults,
+      Children: form.children,
+      Luggage: form.luggage,
+      Special_Requests: form.requests || "No special requests",
+    });
+
+    // Also send via WhatsApp
     const msg = `*Private Airport Transfer Request*%0A%0A📅 Date: ${form.date}%0A⏰ Time: ${form.time}%0A📍 Pickup: ${form.pickup}%0A🏁 Destination: ${form.destination}%0A👥 Adults: ${form.adults} | Children: ${form.children}%0A🧳 Luggage: ${form.luggage}%0A📝 Requests: ${form.requests}`;
     window.open(`https://wa.me/94717922356?text=${msg}`, "_blank");
   };
@@ -431,9 +471,9 @@ export default function AirportTransfersPage() {
   const displayHeroPoints = (!showDefaults && dbHero?.subTexts && dbHero.subTexts.length > 0)
     ? dbHero.subTexts
     : [
-        getLabel("heroPoint1"),
-        getLabel("heroPoint2")
-      ];
+      getLabel("heroPoint1"),
+      getLabel("heroPoint2")
+    ];
 
   const startingPriceVal = (!showDefaults && dbHero?.startingPriceValue)
     ? dbHero.startingPriceValue
@@ -835,19 +875,19 @@ export default function AirportTransfersPage() {
                   <div>
                     <label className="block text-xs font-semibold mb-1.5 tracking-wide" style={{ color: "#C9A84C" }}>{getLabel("adults")}</label>
                     <select name="adults" value={form.adults} onChange={handleChange} className="w-full px-4 py-3 rounded-xl text-sm outline-none" style={{ background: "rgba(30,45,20,0.9)", border: "1px solid rgba(201,168,76,0.25)", color: "#fff" }}>
-                      {[1,2,3,4,5,6,7,8].map(n => <option key={n} value={n}>{n} {getLabel("adults")}</option>)}
+                      {[1, 2, 3, 4, 5, 6, 7, 8].map(n => <option key={n} value={n}>{n} {getLabel("adults")}</option>)}
                     </select>
                   </div>
                   <div>
                     <label className="block text-xs font-semibold mb-1.5 tracking-wide" style={{ color: "#C9A84C" }}>{getLabel("children")}</label>
                     <select name="children" value={form.children} onChange={handleChange} className="w-full px-4 py-3 rounded-xl text-sm outline-none" style={{ background: "rgba(30,45,20,0.9)", border: "1px solid rgba(201,168,76,0.25)", color: "#fff" }}>
-                      {[0,1,2,3,4].map(n => <option key={n} value={n}>{n} {getLabel("children")}</option>)}
+                      {[0, 1, 2, 3, 4].map(n => <option key={n} value={n}>{n} {getLabel("children")}</option>)}
                     </select>
                   </div>
                   <div>
                     <label className="block text-xs font-semibold mb-1.5 tracking-wide" style={{ color: "#C9A84C" }}>{getLabel("luggage")}</label>
                     <select name="luggage" value={form.luggage} onChange={handleChange} className="w-full px-4 py-3 rounded-xl text-sm outline-none" style={{ background: "rgba(30,45,20,0.9)", border: "1px solid rgba(201,168,76,0.25)", color: "#fff" }}>
-                      {[1,2,3,4,5,6].map(n => <option key={n} value={n}>{n} {getLabel("luggage")}</option>)}
+                      {[1, 2, 3, 4, 5, 6].map(n => <option key={n} value={n}>{n} {getLabel("luggage")}</option>)}
                     </select>
                   </div>
                 </div>

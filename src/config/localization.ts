@@ -15,6 +15,7 @@ export const translations = {
       maldives: "Maldives",
       destinations: "Destinations",
       contactUs: "Contact Us",
+      blog: "Blog",
     },
 
     hero: {
@@ -238,6 +239,7 @@ export const translations = {
       maldives: "Malediven",
       destinations: "Reiseziele",
       contactUs: "Kontakt",
+      blog: "Blog",
     },
 
     hero: {
@@ -450,6 +452,7 @@ export const translations = {
       maldives: "Maldives",
       destinations: "Destinations",
       contactUs: "Contactez-Nous",
+      blog: "Blog",
     },
 
     hero: {
@@ -662,6 +665,7 @@ export const translations = {
       maldives: "Maldive",
       destinations: "Destinazioni",
       contactUs: "Contattaci",
+      blog: "Blog",
     },
 
     hero: {

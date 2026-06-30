@@ -5,7 +5,7 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ChevronDown, Menu, X,
-  Home, Info, Compass, Palmtree, Map, Mail, ChevronRight, Globe
+  Home, Info, Compass, Palmtree, Map, Mail, ChevronRight, Globe, BookOpen
 } from "lucide-react";
 import { themeConfig } from "@/config/themeConfig";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -15,6 +15,8 @@ const sriLankaToursDropdown = [
   { label: "Day Excursions", href: "/services/day-excursions", icon: "🌄" },
   { label: "Shore Excursions", href: "/services/shore-excursions", icon: "⚓" },
   { label: "Round Tours", href: "/services/round-tours", icon: "🗺️" },
+  { label: "The Pearl of the Indian Ocean Odyssey", href: "/tours/the-pearl-of-the-indian-ocean-odyssey", icon: "🏝️" },
+  { label: "The Glory of Sri Lanka", href: "/tours/the-glory-of-sri-lanka", icon: "🦁" },
 ];
 
 const languages = [
@@ -60,6 +62,9 @@ export default function Navbar() {
       case "contact us":
       case t.nav.contactUs.toLowerCase():
         return <Mail className="w-5 h-5" />;
+      case "blog":
+      case (t.nav.blog || "").toLowerCase():
+        return <BookOpen className="w-5 h-5" />;
       default:
         return <Compass className="w-5 h-5" />;
     }
@@ -75,6 +80,7 @@ export default function Navbar() {
     },
     { label: t.nav.maldives, href: "/#maldives" },
     { label: t.nav.destinations, href: "/destinations" },
+    { label: t.nav.blog || "Blog", href: "/blogs" },
     { label: t.nav.contactUs, href: "/contact" },
   ];
 

@@ -5,10 +5,10 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Facebook, Instagram, Youtube, Linkedin, Phone, Mail, LayoutDashboard, Navigation,
   Settings, Save, X, Edit, CheckCircle, AlertCircle, Database, Globe, Loader2,
-  ExternalLink, ImagePlus, Trash2, Image as ImageIcon, Award, Sparkles, BookOpen, MapPin, Plus, Trash, MessageSquare, Check, Compass, Plane, Eye, EyeOff
+  ExternalLink, ImagePlus, Trash2, Image as ImageIcon, Award, Sparkles, BookOpen, MapPin, Plus, Trash, MessageSquare, Check, Compass, Plane, Eye, EyeOff, Inbox, ChevronDown, Filter, Calendar
 } from "lucide-react";
 import { db } from "@/config/firebase";
-import { doc, onSnapshot, setDoc, collection, deleteDoc } from "firebase/firestore";
+import { doc, onSnapshot, setDoc, collection, deleteDoc, query, orderBy, updateDoc, Timestamp } from "firebase/firestore";
 import { themeConfig } from "@/config/themeConfig";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -38,7 +38,7 @@ const defaultAbout = {
   founderBadge: "SLTDA CERTIFIED",
   founderName: "Ajith Wickramasinghe, B. Sc. Mgt",
   founderTitle: "National Tourist Guide Lecturer / Founder & Managing Director",
-  founderBio: "As the Founder and Managing Director of PRIME Carbar Travels and Events, I am committed to crafting tailor-made, unforgettable travel experiences using my deep local expertise. As a government-licensed National Tourist Guide — the highest grade guide category in the Sri Lankan tourism industry — I am certified by the Sri Lanka Tourism Development Authority (SLTDA). With over 15 years of extensive experience, I am deeply passionate about hosting private and group tours, and I take great pride in creating fabulous, lifelong memories for my guests by showcasing the true beauty of Sri Lanka.",
+  founderBio: `PRIME CarBar Tours & Travels commenced its operations in 2009 in Galle, the Southern Capital of Sri Lanka, to cater to the growing transport and tour requirements in the tourism industry.\n\nInitially, we started as a transfer service with a unique approach to providing high-quality service at affordable rates. With the development of the country's situation, we expanded our services as a tour operator for our international guests. Today, we assist foreign travelers in fulfilling their transfers, travel arrangements, and round tours covering all of Sri Lanka.\n\nWe are based in Galle, the capital of the Southern Province, with our own fleet of vehicles to offer the best travel services for our exclusive clients.\n\nWe use only experienced and SLTDA-licensed tour guides and chauffeurs to ensure the quality of our services at competitive prices. Our tour experts are ready to help you craft your dream tour in Sri Lanka with unforgettable memories, including local experiences and hotel reservations matching your expectations. We are ready to provide services 24 hours a day, 365 days a year.\n\nOur services start with assistance at the airport, meeting and greeting, airport transfers, train ticket reservations, city tours, wildlife tours, whale watching tours, sightseeing tours, adventure tours, and customizable tours matching your expectations. We use comfortable luxury vehicles for the tours we organize, fully covered with road safety and insurance.\n\nAll our offers are transparent with no hidden costs. Our private airport transfer services from Colombo to any destination in Sri Lanka are available at the most competitive rates. Special discounts apply when you book tour packages including transport and accommodation through us. We work closely with most of the reputed hotels in Sri Lanka, from small homestays up to luxurious star-class hotels, offering agent rates to help reduce your travel cost. Please drop us an email with your requirements. We are ready to help you organize and experience the best holiday in Sri Lanka.`,
   founderYearsExcellence: "15+ Years of Excellence",
   ctaButtonText: "Plan Your Dream Tour Today"
 };
@@ -87,7 +87,67 @@ export default function AdminDashboard() {
     }
   };
 
-  const [activeTab, setActiveTab] = useState<"dashboard" | "navbar" | "hero" | "about" | "destinations" | "settings" | "outbound" | "testimonials" | "packages" | "airport-transfers">("packages");
+  const [activeTab, setActiveTab] = useState<"dashboard" | "navbar" | "hero" | "about" | "destinations" | "settings" | "outbound" | "testimonials" | "packages" | "airport-transfers" | "gallery" | "inquiries" | "blogs">("packages");
+
+  // ─── INQUIRIES STATE ─────────────────────────────────────────────
+  interface InquiryDoc {
+    id: string;
+    category: string;
+    formData: Record<string, string>;
+    status: "new" | "pending" | "processing" | "completed";
+    createdAt: Timestamp | null;
+  }
+  const [inquiries, setInquiries] = useState<InquiryDoc[]>([]);
+  const [inquiryStatusFilter, setInquiryStatusFilter] = useState<"all" | "new" | "pending" | "processing" | "completed">("all");
+  const [inquiryCategoryFilter, setInquiryCategoryFilter] = useState<string>("all");
+  const [inquiryDateFrom, setInquiryDateFrom] = useState("");
+  const [inquiryDateTo, setInquiryDateTo] = useState("");
+  const [expandedInquiryId, setExpandedInquiryId] = useState<string | null>(null);
+
+  // ─── INQUIRIES FIRESTORE LISTENER ─────────────────────────────────
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    const q = query(collection(db, "inquiries"), orderBy("createdAt", "desc"));
+    const unsub = onSnapshot(q, (snapshot) => {
+      const docs: InquiryDoc[] = snapshot.docs.map((d) => ({
+        id: d.id,
+        ...d.data(),
+      })) as InquiryDoc[];
+      setInquiries(docs);
+    });
+    return () => unsub();
+  }, [isLoggedIn]);
+
+  const updateInquiryStatus = async (id: string, newStatus: "new" | "pending" | "processing" | "completed") => {
+    try {
+      await updateDoc(doc(db, "inquiries", id), { status: newStatus });
+    } catch (err) {
+      console.error("Failed to update inquiry status:", err);
+    }
+  };
+
+  const filteredInquiries = inquiries.filter((inq) => {
+    if (inquiryStatusFilter !== "all" && inq.status !== inquiryStatusFilter) return false;
+    if (inquiryCategoryFilter !== "all" && inq.category !== inquiryCategoryFilter) return false;
+    if (inquiryDateFrom || inquiryDateTo) {
+      const ts = inq.createdAt?.toDate?.();
+      if (!ts) return false;
+      if (inquiryDateFrom && ts < new Date(inquiryDateFrom)) return false;
+      if (inquiryDateTo) {
+        const toEnd = new Date(inquiryDateTo);
+        toEnd.setHours(23, 59, 59, 999);
+        if (ts > toEnd) return false;
+      }
+    }
+    return true;
+  });
+
+  const inquiryStatusCounts = {
+    new: inquiries.filter(i => i.status === "new").length,
+    pending: inquiries.filter(i => i.status === "pending").length,
+    processing: inquiries.filter(i => i.status === "processing").length,
+    completed: inquiries.filter(i => i.status === "completed").length,
+  };
 
   // Modals state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -190,6 +250,37 @@ export default function AdminDashboard() {
     date: new Date().toISOString().split("T")[0],
     tourPackage: "Shore Excursions",
     verified: true
+  });
+
+  // Gallery state
+  const [galleryImagesList, setGalleryImagesList] = useState<any[]>([]);
+  const [galleryConfigForm, setGalleryConfigForm] = useState({
+    showDefaults: true
+  });
+  const [uploadingGalleryImage, setUploadingGalleryImage] = useState(false);
+  const [galleryImageToDelete, setGalleryImageToDelete] = useState<any | null>(null);
+  const galleryFileInputRef = useRef<HTMLInputElement>(null);
+
+  // Blogs state
+  const [blogsList, setBlogsList] = useState<any[]>([]);
+  const [blogsConfigForm, setBlogsConfigForm] = useState({
+    showDefaults: true
+  });
+  const [isBlogFormOpen, setIsBlogFormOpen] = useState(false);
+  const [editingBlogId, setEditingBlogId] = useState<string | null>(null);
+  const [blogToDelete, setBlogToDelete] = useState<any | null>(null);
+  const [uploadingBlogImage, setUploadingBlogImage] = useState(false);
+  const blogFileInputRef = useRef<HTMLInputElement>(null);
+
+  const [blogForm, setBlogForm] = useState({
+    title: "",
+    slug: "",
+    excerpt: "",
+    content: "",
+    imageUrl: "",
+    category: "Highlands",
+    readTime: "5 min read",
+    author: "Ajith Wickramasinghe"
   });
 
   // Form states
@@ -636,9 +727,51 @@ export default function AdminDashboard() {
     const unsubAirportTable = onSnapshot(doc(db, "tourPackages/defaultPackages/Private Airport Transfers", "table"), (docSnap) => {
       if (docSnap.exists() && isMounted) {
         const data = docSnap.data();
-        setAirportRatesTable(data.rows || []);
+        setAirportRatesTable(data?.rows || []);
       }
     }, (err) => console.error("AirportTable fetch error:", err));
+
+    const unsubGallery = onSnapshot(collection(db, "gallery"), (querySnap) => {
+      if (isMounted) {
+        const list: any[] = [];
+        let cfg: any = null;
+        querySnap.forEach(docSnap => {
+          if (docSnap.id === "config") {
+            cfg = docSnap.data();
+          } else {
+            list.push({ id: docSnap.id, ...docSnap.data() });
+          }
+        });
+        list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        setGalleryImagesList(list);
+        if (cfg) {
+          setGalleryConfigForm({
+            showDefaults: cfg.showDefaults !== false
+          });
+        }
+      }
+    }, (error) => console.error("Gallery fetch error:", error));
+
+    const unsubBlogs = onSnapshot(collection(db, "blogs"), (querySnap) => {
+      if (isMounted) {
+        const list: any[] = [];
+        let cfg: any = null;
+        querySnap.forEach(docSnap => {
+          if (docSnap.id === "config") {
+            cfg = docSnap.data();
+          } else {
+            list.push({ id: docSnap.id, ...docSnap.data() });
+          }
+        });
+        list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        setBlogsList(list);
+        if (cfg) {
+          setBlogsConfigForm({
+            showDefaults: cfg.showDefaults !== false
+          });
+        }
+      }
+    }, (error) => console.error("Blogs fetch error:", error));
 
     return () => {
       isMounted = false;
@@ -650,9 +783,11 @@ export default function AdminDashboard() {
       unsubDestinations();
       unsubPackages();
       unsubTestimonials();
+      unsubGallery();
       unsubAirportHero();
       unsubAirportRates();
       unsubAirportTable();
+      unsubBlogs();
     };
   }, []);
 
@@ -1080,6 +1215,188 @@ export default function AdminDashboard() {
       triggerToast("Failed to delete testimonial", "error");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleSaveGalleryConfig = async (showDefaultsVal: boolean) => {
+    setSaving(true);
+    try {
+      await setDoc(doc(db, "gallery", "config"), { showDefaults: showDefaultsVal }, { merge: true });
+      setGalleryConfigForm({ showDefaults: showDefaultsVal });
+      triggerToast("Gallery configuration updated successfully!", "success");
+    } catch (err) {
+      console.error(err);
+      triggerToast("Failed to save gallery configuration", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleGalleryImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingGalleryImage(true);
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+      const res = await fetch("/api/upload", { method: "POST", body: formData });
+      if (!res.ok) throw new Error("Upload failed");
+      const data = await res.json();
+      
+      const docId = `g_${Date.now()}`;
+      await setDoc(doc(db, "gallery", docId), {
+        id: docId,
+        imageUrl: data.url,
+        createdAt: Date.now()
+      });
+      triggerToast("Image uploaded and added to gallery!", "success");
+    } catch (err) {
+      console.error(err);
+      triggerToast("Error uploading image to gallery", "error");
+    } finally {
+      setUploadingGalleryImage(false);
+      if (galleryFileInputRef.current) galleryFileInputRef.current.value = "";
+    }
+  };
+
+  const handleDeleteGalleryImage = async () => {
+    if (!galleryImageToDelete) return;
+    setSaving(true);
+    try {
+      await deleteDoc(doc(db, "gallery", galleryImageToDelete.id));
+      triggerToast("Gallery image deleted successfully!", "success");
+      setGalleryImageToDelete(null);
+    } catch (err) {
+      console.error(err);
+      triggerToast("Failed to delete gallery image", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Blogs config save
+  const handleBlogConfigSave = async (showDefaultsVal: boolean) => {
+    setSaving(true);
+    try {
+      await setDoc(doc(db, "blogs", "config"), { showDefaults: showDefaultsVal }, { merge: true });
+      setBlogsConfigForm({ showDefaults: showDefaultsVal });
+      triggerToast("Blogs settings updated!", "success");
+    } catch (err) {
+      console.error(err);
+      triggerToast("Failed to update blogs settings", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Blog post creation / editing submission
+  const handleBlogSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!blogForm.title || !blogForm.content || !blogForm.imageUrl) {
+      triggerToast("Please fill all required fields, including the feature image", "error");
+      return;
+    }
+    setSaving(true);
+    try {
+      const slug = blogForm.slug || blogForm.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)+/g, "");
+      
+      const docId = editingBlogId || slug;
+
+      // Check if we are renaming the slug/document ID for a new post or if edit slug changed
+      if (editingBlogId && editingBlogId !== docId) {
+        // delete old doc first
+        await deleteDoc(doc(db, "blogs", editingBlogId));
+      }
+
+      const payload = {
+        id: docId,
+        title: blogForm.title,
+        slug: docId,
+        excerpt: blogForm.excerpt || blogForm.content.slice(0, 150) + "...",
+        content: blogForm.content,
+        imageUrl: blogForm.imageUrl,
+        category: blogForm.category,
+        readTime: blogForm.readTime || "5 min read",
+        author: blogForm.author || "PRIME Carbar Travels",
+        createdAt: editingBlogId ? (blogsList.find(b => b.id === editingBlogId)?.createdAt || Date.now()) : Date.now()
+      };
+
+      await setDoc(doc(db, "blogs", docId), payload);
+      triggerToast(editingBlogId ? "Blog updated successfully!" : "Blog created successfully!", "success");
+      
+      // Reset form
+      setBlogForm({
+        title: "",
+        slug: "",
+        excerpt: "",
+        content: "",
+        imageUrl: "",
+        category: "Highlands",
+        readTime: "5 min read",
+        author: "Ajith Wickramasinghe"
+      });
+      setIsBlogFormOpen(false);
+      setEditingBlogId(null);
+    } catch (err) {
+      console.error(err);
+      triggerToast("Failed to save blog post", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleEditBlogClick = (blog: any) => {
+    setEditingBlogId(blog.id);
+    setBlogForm({
+      title: blog.title || "",
+      slug: blog.slug || "",
+      excerpt: blog.excerpt || "",
+      content: blog.content || "",
+      imageUrl: blog.imageUrl || "",
+      category: blog.category || "Highlands",
+      readTime: blog.readTime || "5 min read",
+      author: blog.author || "Ajith Wickramasinghe"
+    });
+    setIsBlogFormOpen(true);
+  };
+
+  const handleDeleteBlog = async () => {
+    if (!blogToDelete) return;
+    setSaving(true);
+    try {
+      await deleteDoc(doc(db, "blogs", blogToDelete.id));
+      triggerToast("Blog post deleted successfully!", "success");
+      setBlogToDelete(null);
+    } catch (err) {
+      console.error(err);
+      triggerToast("Failed to delete blog post", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleBlogImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingBlogImage(true);
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+      const res = await fetch("/api/upload", { method: "POST", body: formData });
+      if (!res.ok) throw new Error("Upload failed");
+      const data = await res.json();
+      setBlogForm(prev => ({ ...prev, imageUrl: data.url }));
+      triggerToast("Feature image uploaded successfully!", "success");
+    } catch (err) {
+      console.error(err);
+      triggerToast("Error uploading blog image", "error");
+    } finally {
+      setUploadingBlogImage(false);
+      if (blogFileInputRef.current) blogFileInputRef.current.value = "";
     }
   };
 
@@ -1794,8 +2111,11 @@ export default function AdminDashboard() {
               { id: "destinations", icon: MapPin, label: "Destinations" },
               { id: "outbound", icon: Globe, label: "Outbound" },
               { id: "testimonials", icon: MessageSquare, label: "Testimonials" },
+              { id: "gallery", icon: ImagePlus, label: "Gallery" },
               { id: "packages", icon: Compass, label: "Tour Packages" },
               { id: "airport-transfers", icon: Plane, label: "Airport Transfers" },
+              { id: "blogs", icon: BookOpen, label: "Blogs" },
+              { id: "inquiries", icon: Inbox, label: "Inquiries" },
               { id: "settings", icon: Settings, label: "System Config" }
             ].map(tab => (
               <button
@@ -3168,6 +3488,150 @@ export default function AdminDashboard() {
                             onClick={handleDeleteTestimonial}
                             disabled={saving}
                             className="flex-1 py-2 rounded-xl bg-red-950/80 hover:bg-red-900 text-red-200 border border-red-950 text-xs font-bold transition-colors"
+                          >
+                            {saving ? "Deleting..." : "Yes, Delete"}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </motion.div>
+              )}
+
+              {activeTab === "gallery" && (
+                <motion.div
+                  key="gallery"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  className="space-y-6"
+                >
+                  {/* General settings & switch */}
+                  <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6 shadow-xl">
+                    <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+                      <div className="flex flex-col gap-1">
+                        <h3 className="text-lg font-bold text-slate-200 flex items-center gap-2">
+                          <ImageIcon className="w-5 h-5 text-[#5bc48e]" /> Gallery Page Settings
+                        </h3>
+                        <p className="text-xs text-slate-400">Configure global titles and default hardcoded gallery fallback.</p>
+                      </div>
+
+                      <div className="flex items-center gap-3 bg-slate-950 px-4 py-2.5 rounded-xl border border-slate-805">
+                        <label className="text-xs font-semibold text-slate-300 cursor-pointer" htmlFor="showDefaultsToggle">
+                          Show Default Hardcoded Gallery
+                        </label>
+                        <input
+                          id="showDefaultsToggle"
+                          type="checkbox"
+                          checked={galleryConfigForm.showDefaults}
+                          onChange={(e) => handleSaveGalleryConfig(e.target.checked)}
+                          className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-[#1a6b40] focus:ring-emerald-500 focus:ring-offset-slate-950 cursor-pointer"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Add Image / Upload Grid */}
+                  {!galleryConfigForm.showDefaults && (
+                    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6 shadow-xl animate-fadeIn">
+                      <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+                        <div className="flex flex-col gap-1">
+                          <h4 className="font-bold text-slate-200 text-md">Firebase Gallery Images</h4>
+                          <p className="text-xs text-slate-400">Manage custom images loaded from Firebase collection when default gallery is disabled.</p>
+                        </div>
+                        
+                        <div>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            ref={galleryFileInputRef}
+                            onChange={handleGalleryImageUpload}
+                            className="hidden"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => galleryFileInputRef.current?.click()}
+                            disabled={uploadingGalleryImage}
+                            className="px-4 py-2.5 rounded-xl bg-[#1a6b40] hover:bg-[#1a6b40]/85 disabled:opacity-50 text-white font-bold text-xs flex items-center gap-2 transition-colors cursor-pointer"
+                          >
+                            {uploadingGalleryImage ? (
+                              <>
+                                <Loader2 className="w-4 h-4 animate-spin" /> Uploading...
+                              </>
+                            ) : (
+                              <>
+                                <ImagePlus className="w-4 h-4" /> Upload Custom Image
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+
+                      {galleryImagesList.length === 0 ? (
+                        <div className="text-center py-12 border-2 border-dashed border-slate-800 rounded-2xl">
+                          <ImageIcon className="w-12 h-12 text-slate-600 mx-auto mb-3" />
+                          <p className="text-slate-400 text-sm font-medium">No custom images found in Firebase collection.</p>
+                          <p className="text-xs text-slate-500 mt-1">Upload a custom image above to display in the frontend gallery.</p>
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                          {galleryImagesList.map((img) => (
+                            <div key={img.id} className="relative aspect-square rounded-xl overflow-hidden border border-slate-800 group shadow-md bg-slate-950">
+                              <img
+                                src={img.imageUrl}
+                                alt="Gallery item"
+                                className="w-full h-full object-cover"
+                              />
+                              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                <button
+                                  type="button"
+                                  onClick={() => setGalleryImageToDelete(img)}
+                                  className="p-2.5 rounded-full bg-red-950/80 hover:bg-red-905 border border-red-800 text-red-200 shadow-lg cursor-pointer"
+                                  title="Delete Image"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* If default is enabled, show preview / notice */}
+                  {galleryConfigForm.showDefaults && (
+                    <div className="bg-slate-900/60 border border-slate-800 border-dashed rounded-2xl p-8 text-center max-w-xl mx-auto space-y-4">
+                      <Sparkles className="w-10 h-10 text-[#5bc48e] mx-auto" />
+                      <h4 className="font-bold text-slate-200 text-md">Default Hardcoded Gallery is Enabled</h4>
+                      <p className="text-xs text-slate-400 leading-relaxed">
+                        The frontend is currently configured to show the default collection of 52 Sri Lanka travel images. 
+                        To load and manage your custom images from Firebase, toggle the checkbox above.
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Delete Gallery Image Confirmation Dialog */}
+                  {galleryImageToDelete && (
+                    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 w-full max-w-sm shadow-2xl flex flex-col gap-4 text-center">
+                        <AlertCircle className="w-10 h-10 text-red-500 mx-auto" />
+                        <h4 className="font-bold text-slate-200 text-md">Delete Gallery Image?</h4>
+                        <p className="text-xs text-slate-400">Are you sure you want to delete this custom image from your gallery? This action is permanent and cannot be undone.</p>
+
+                        <div className="flex gap-3 pt-2">
+                          <button
+                            type="button"
+                            onClick={() => setGalleryImageToDelete(null)}
+                            className="flex-1 py-2 rounded-xl border border-slate-850 hover:bg-slate-855 text-xs font-semibold text-slate-300 transition-colors cursor-pointer"
+                          >
+                            No, Cancel
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleDeleteGalleryImage}
+                            disabled={saving}
+                            className="flex-1 py-2 rounded-xl bg-red-950/80 hover:bg-red-900 text-red-200 border border-red-950 text-xs font-bold transition-colors cursor-pointer"
                           >
                             {saving ? "Deleting..." : "Yes, Delete"}
                           </button>
@@ -5201,6 +5665,553 @@ export default function AdminDashboard() {
                 </motion.div>
               )}
 
+
+              {activeTab === "blogs" && (
+                <motion.div
+                  key="blogs"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  className="space-y-6"
+                >
+                  {/* Header */}
+                  <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                      <h3 className="text-lg font-bold text-slate-200 mb-1">Blogs Management</h3>
+                      <p className="text-sm text-slate-400">Create, edit, and delete travel articles and guides about Sri Lanka.</p>
+                    </div>
+                    
+                    <button
+                      onClick={() => {
+                        setEditingBlogId(null);
+                        setBlogForm({
+                          title: "",
+                          slug: "",
+                          excerpt: "",
+                          content: "",
+                          imageUrl: "",
+                          category: "Highlands",
+                          readTime: "5 min read",
+                          author: "Ajith Wickramasinghe"
+                        });
+                        setIsBlogFormOpen(true);
+                      }}
+                      className="px-4 py-2.5 bg-[#1a6b40] hover:bg-[#1a6b40]/90 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 transition-colors self-start sm:self-auto shadow-lg shadow-emerald-950/40"
+                    >
+                      <Plus className="w-4 h-4" /> Create Blog Post
+                    </button>
+                  </div>
+
+                  {/* Blogs Config / Toggle Option */}
+                  <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl flex items-center justify-between">
+                    <div>
+                      <h4 className="font-semibold text-slate-200 text-sm">Default Blog Articles</h4>
+                      <p className="text-xs text-slate-400 mt-1">If enabled, the frontend will show the 3 high-quality default articles about Sri Lanka. Disabling shows articles from Firestore.</p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                        {blogsConfigForm.showDefaults ? "Enabled (Default)" : "Disabled (Custom)"}
+                      </span>
+                      <button
+                        onClick={() => handleBlogConfigSave(!blogsConfigForm.showDefaults)}
+                        className={`w-14 h-8 rounded-full transition-all duration-300 relative ${blogsConfigForm.showDefaults ? "bg-[#1a6b40]" : "bg-slate-800 border border-slate-700"}`}
+                      >
+                        <div className={`w-6 h-6 rounded-full bg-white absolute top-1 transition-all duration-300 shadow-md ${blogsConfigForm.showDefaults ? "left-7" : "left-1"}`} />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Create / Edit Blog Post Inline Form */}
+                  {isBlogFormOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      exit={{ opacity: 0, height: 0 }}
+                      className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl"
+                    >
+                      <div className="flex items-center justify-between mb-6 border-b border-slate-800 pb-4">
+                        <h4 className="text-sm font-bold text-slate-200 uppercase tracking-wider">
+                          {editingBlogId ? "Edit Blog Post" : "Create New Blog Post"}
+                        </h4>
+                        <button
+                          onClick={() => {
+                            setIsBlogFormOpen(false);
+                            setEditingBlogId(null);
+                          }}
+                          className="p-1 rounded-lg text-slate-400 hover:text-white"
+                        >
+                          <X className="w-5 h-5" />
+                        </button>
+                      </div>
+
+                      <form onSubmit={handleBlogSubmit} className="space-y-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          {/* Title */}
+                          <div className="flex flex-col gap-1.5">
+                            <label className="text-xs font-semibold text-slate-300 uppercase">Title <span className="text-red-500">*</span></label>
+                            <input
+                              type="text"
+                              required
+                              value={blogForm.title}
+                              onChange={(e) => {
+                                const newTitle = e.target.value;
+                                setBlogForm(prev => ({
+                                  ...prev,
+                                  title: newTitle,
+                                  slug: prev.slug === "" || prev.slug === prev.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)+/g, "")
+                                    ? newTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)+/g, "")
+                                    : prev.slug
+                                }));
+                              }}
+                              className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-slate-200 focus:ring-1 focus:ring-emerald-500"
+                              placeholder="e.g. The Magic of Sri Lanka's Central Highlands"
+                            />
+                          </div>
+
+                          {/* Slug (Auto-generated but editable) */}
+                          <div className="flex flex-col gap-1.5">
+                            <label className="text-xs font-semibold text-slate-300 uppercase">Slug / Unique URL Link</label>
+                            <input
+                              type="text"
+                              value={blogForm.slug}
+                              onChange={(e) => setBlogForm(prev => ({ ...prev, slug: e.target.value }))}
+                              className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-slate-200 focus:ring-1 focus:ring-emerald-500"
+                              placeholder="auto-generated-slug-value"
+                            />
+                          </div>
+
+                          {/* Category */}
+                          <div className="flex flex-col gap-1.5">
+                            <label className="text-xs font-semibold text-slate-300 uppercase">Category <span className="text-red-500">*</span></label>
+                            <select
+                              value={blogForm.category}
+                              onChange={(e) => setBlogForm(prev => ({ ...prev, category: e.target.value }))}
+                              className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-slate-200 focus:ring-1 focus:ring-emerald-500"
+                            >
+                              <option value="Highlands">Highlands</option>
+                              <option value="Wildlife">Wildlife</option>
+                              <option value="Coastal">Coastal</option>
+                              <option value="Culture">Culture</option>
+                              <option value="Adventure">Adventure</option>
+                              <option value="Travel Guide">Travel Guide</option>
+                            </select>
+                          </div>
+
+                          {/* Read Time */}
+                          <div className="flex flex-col gap-1.5">
+                            <label className="text-xs font-semibold text-slate-300 uppercase">Read Time</label>
+                            <input
+                              type="text"
+                              value={blogForm.readTime}
+                              onChange={(e) => setBlogForm(prev => ({ ...prev, readTime: e.target.value }))}
+                              className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-slate-200 focus:ring-1 focus:ring-emerald-500"
+                              placeholder="e.g. 5 min read"
+                            />
+                          </div>
+
+                          {/* Author */}
+                          <div className="flex flex-col gap-1.5">
+                            <label className="text-xs font-semibold text-slate-300 uppercase">Author Name</label>
+                            <input
+                              type="text"
+                              value={blogForm.author}
+                              onChange={(e) => setBlogForm(prev => ({ ...prev, author: e.target.value }))}
+                              className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-slate-200 focus:ring-1 focus:ring-emerald-500"
+                              placeholder="Ajith Wickramasinghe"
+                            />
+                          </div>
+
+                          {/* Image Upload (Cloudinary) */}
+                          <div className="flex flex-col gap-1.5">
+                            <label className="text-xs font-semibold text-slate-300 uppercase">Feature Image <span className="text-red-500">*</span></label>
+                            <div className="flex gap-3">
+                              <input
+                                type="file"
+                                accept="image/*"
+                                ref={blogFileInputRef}
+                                onChange={handleBlogImageUpload}
+                                className="hidden"
+                              />
+                              <button
+                                type="button"
+                                disabled={uploadingBlogImage}
+                                onClick={() => blogFileInputRef.current?.click()}
+                                className="px-4 py-2 bg-slate-800 hover:bg-slate-750 border border-slate-700 hover:border-slate-600 rounded-lg text-slate-300 hover:text-white text-xs font-bold flex items-center gap-1.5 transition-all"
+                              >
+                                {uploadingBlogImage ? <Loader2 className="w-4 h-4 animate-spin text-emerald-400" /> : <ImagePlus className="w-4 h-4" />}
+                                Upload Feature Image
+                              </button>
+                              {blogForm.imageUrl && (
+                                <div className="h-10 w-16 relative rounded overflow-hidden border border-slate-700 flex-shrink-0 bg-slate-950">
+                                  <img src={blogForm.imageUrl} className="w-full h-full object-cover" alt="Preview" />
+                                </div>
+                              )}
+                            </div>
+                            <input
+                              type="text"
+                              required
+                              readOnly
+                              value={blogForm.imageUrl}
+                              className="bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-500 outline-none"
+                              placeholder="Image URL link will appear here after upload..."
+                            />
+                          </div>
+                        </div>
+
+                        {/* Excerpt */}
+                        <div className="flex flex-col gap-1.5">
+                          <label className="text-xs font-semibold text-slate-300 uppercase">Short Excerpt / Summary</label>
+                          <textarea
+                            value={blogForm.excerpt}
+                            onChange={(e) => setBlogForm(prev => ({ ...prev, excerpt: e.target.value }))}
+                            className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 focus:ring-1 focus:ring-emerald-500 h-16 resize-y"
+                            placeholder="Write a brief, catchy summary of the article..."
+                          />
+                        </div>
+
+                        {/* Content */}
+                        <div className="flex flex-col gap-1.5">
+                          <label className="text-xs font-semibold text-slate-300 uppercase">Full Content <span className="text-red-500">*</span></label>
+                          <textarea
+                            required
+                            value={blogForm.content}
+                            onChange={(e) => setBlogForm(prev => ({ ...prev, content: e.target.value }))}
+                            className="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 focus:ring-1 focus:ring-emerald-500 h-64 resize-y"
+                            placeholder="Write the full body of the article here..."
+                          />
+                        </div>
+
+                        {/* Submit Button */}
+                        <div className="flex justify-end gap-3 pt-3 border-t border-slate-800">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsBlogFormOpen(false);
+                              setEditingBlogId(null);
+                            }}
+                            className="px-4 py-2.5 rounded-xl border border-slate-800 text-slate-400 hover:text-white text-xs font-bold transition-all"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="submit"
+                            disabled={saving}
+                            className="px-5 py-2.5 bg-[#1a6b40] hover:bg-[#1a6b40]/90 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-md shadow-emerald-950/20"
+                          >
+                            {saving ? <Loader2 className="w-4.5 h-4.5 animate-spin" /> : <Save className="w-4.5 h-4.5" />}
+                            {editingBlogId ? "Update Article" : "Publish Article"}
+                          </button>
+                        </div>
+                      </form>
+                    </motion.div>
+                  )}
+
+                  {/* List of Custom Blog Articles */}
+                  <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+                    <h4 className="text-sm font-bold text-slate-200 uppercase tracking-wider mb-6 pb-2 border-b border-slate-800 flex items-center gap-2">
+                      <BookOpen className="w-4 h-4 text-emerald-400" />
+                      Custom Blog Articles ({blogsList.length})
+                    </h4>
+
+                    {blogsList.length === 0 ? (
+                      <div className="text-center text-slate-500 py-12">
+                        <p className="text-sm font-semibold">No custom articles published in Firestore yet.</p>
+                        <p className="text-xs text-slate-600 mt-1">Click "Create Blog Post" above to publish your first travel article.</p>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {blogsList.map((blog) => (
+                          <div
+                            key={blog.id}
+                            className="flex border border-slate-800/80 rounded-xl p-4 bg-slate-950/30 gap-4 items-start hover:border-emerald-800/40 transition-colors"
+                          >
+                            {/* Feature image preview */}
+                            <div className="w-24 h-24 rounded-lg overflow-hidden border border-slate-900 flex-shrink-0 bg-slate-900">
+                              <img src={blog.imageUrl} className="w-full h-full object-cover" alt="" />
+                            </div>
+
+                            {/* Details & Actions */}
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 mb-1.5">
+                                <span className="px-2 py-0.5 rounded bg-emerald-950/60 border border-emerald-900/40 text-[9px] font-bold text-emerald-400 uppercase tracking-wider">
+                                  {blog.category}
+                                </span>
+                                <span className="text-[10px] text-slate-500">
+                                  {blog.readTime || "5 min read"}
+                                </span>
+                              </div>
+                              <h5 className="font-bold text-slate-200 text-sm mb-1 truncate leading-snug">
+                                {blog.title}
+                              </h5>
+                              <p className="text-slate-500 text-xs line-clamp-2 leading-relaxed mb-3">
+                                {blog.excerpt || blog.content}
+                              </p>
+
+                              {/* Action buttons */}
+                              <div className="flex gap-2">
+                                <button
+                                  onClick={() => handleEditBlogClick(blog)}
+                                  className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-[10px] font-bold rounded-lg text-slate-300 flex items-center gap-1 transition-colors"
+                                >
+                                  <Edit className="w-3 h-3" /> Edit
+                                </button>
+                                <button
+                                  onClick={() => setBlogToDelete(blog)}
+                                  className="px-2.5 py-1 bg-red-950/40 hover:bg-red-900/40 text-[10px] font-bold rounded-lg text-red-400 flex items-center gap-1 transition-colors"
+                                >
+                                  <Trash className="w-3 h-3" /> Delete
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </motion.div>
+              )}
+
+              {activeTab === "inquiries" && (
+                <motion.div
+                  key="inquiries"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  className="space-y-6"
+                >
+                  {/* Header */}
+                  <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+                    <h3 className="text-lg font-bold text-slate-200 mb-1">Inquiries Management</h3>
+                    <p className="text-sm text-slate-400">View and manage all form submissions from across the website.</p>
+                  </div>
+
+                  {/* Status Summary Cards */}
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    {[
+                      { key: "new" as const, label: "New", color: "emerald", icon: "🟢", bg: "bg-emerald-950/40", border: "border-emerald-800/40", text: "text-emerald-400" },
+                      { key: "pending" as const, label: "Pending", color: "amber", icon: "🟡", bg: "bg-amber-950/40", border: "border-amber-800/40", text: "text-amber-400" },
+                      { key: "processing" as const, label: "Processing", color: "blue", icon: "🔵", bg: "bg-blue-950/40", border: "border-blue-800/40", text: "text-blue-400" },
+                      { key: "completed" as const, label: "Completed", color: "slate", icon: "✅", bg: "bg-slate-800/40", border: "border-slate-700/40", text: "text-slate-400" },
+                    ].map((s) => (
+                      <button
+                        key={s.key}
+                        onClick={() => setInquiryStatusFilter(inquiryStatusFilter === s.key ? "all" : s.key)}
+                        className={`${s.bg} border ${s.border} rounded-xl p-4 text-left transition-all hover:scale-[1.02] ${inquiryStatusFilter === s.key ? "ring-2 ring-offset-1 ring-offset-slate-950 ring-emerald-500" : ""}`}
+                      >
+                        <div className="flex items-center gap-2 mb-2">
+                          <span className="text-lg">{s.icon}</span>
+                          <span className={`text-xs font-bold uppercase tracking-wider ${s.text}`}>{s.label}</span>
+                        </div>
+                        <p className="text-2xl font-extrabold text-white">{inquiryStatusCounts[s.key]}</p>
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Filter Bar */}
+                  <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+                    <div className="flex items-center gap-2 mb-3">
+                      <Filter className="w-4 h-4 text-emerald-400" />
+                      <span className="text-sm font-bold text-slate-300">Filters</span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                      {/* Status Filter */}
+                      <div>
+                        <label className="block text-[10px] text-slate-500 uppercase tracking-wider mb-1 font-bold">Status</label>
+                        <select
+                          value={inquiryStatusFilter}
+                          onChange={(e) => setInquiryStatusFilter(e.target.value as any)}
+                          className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500"
+                        >
+                          <option value="all">All Statuses</option>
+                          <option value="new">🟢 New</option>
+                          <option value="pending">🟡 Pending</option>
+                          <option value="processing">🔵 Processing</option>
+                          <option value="completed">✅ Completed</option>
+                        </select>
+                      </div>
+
+                      {/* Category Filter */}
+                      <div>
+                        <label className="block text-[10px] text-slate-500 uppercase tracking-wider mb-1 font-bold">Category</label>
+                        <select
+                          value={inquiryCategoryFilter}
+                          onChange={(e) => setInquiryCategoryFilter(e.target.value)}
+                          className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500"
+                        >
+                          <option value="all">All Categories</option>
+                          <option value="shore-excursions">Shore Excursions</option>
+                          <option value="day-excursions">Day Excursions</option>
+                          <option value="round-tours">Round Tours</option>
+                          <option value="contact">Contact Form</option>
+                          <option value="airport-transfers">Airport Transfers</option>
+                          <option value="tours">Tours</option>
+                        </select>
+                      </div>
+
+                      {/* Date From */}
+                      <div>
+                        <label className="block text-[10px] text-slate-500 uppercase tracking-wider mb-1 font-bold">From Date</label>
+                        <input
+                          type="date"
+                          value={inquiryDateFrom}
+                          onChange={(e) => setInquiryDateFrom(e.target.value)}
+                          className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500"
+                        />
+                      </div>
+
+                      {/* Date To */}
+                      <div>
+                        <label className="block text-[10px] text-slate-500 uppercase tracking-wider mb-1 font-bold">To Date</label>
+                        <input
+                          type="date"
+                          value={inquiryDateTo}
+                          onChange={(e) => setInquiryDateTo(e.target.value)}
+                          className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500"
+                        />
+                      </div>
+                    </div>
+                    {(inquiryStatusFilter !== "all" || inquiryCategoryFilter !== "all" || inquiryDateFrom || inquiryDateTo) && (
+                      <button
+                        onClick={() => {
+                          setInquiryStatusFilter("all");
+                          setInquiryCategoryFilter("all");
+                          setInquiryDateFrom("");
+                          setInquiryDateTo("");
+                        }}
+                        className="mt-3 text-xs text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1"
+                      >
+                        <X className="w-3 h-3" /> Clear All Filters
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Inquiries List */}
+                  <div className="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+                    <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+                      <span className="text-sm font-bold text-slate-300">
+                        Showing {filteredInquiries.length} of {inquiries.length} inquiries
+                      </span>
+                    </div>
+
+                    {filteredInquiries.length === 0 ? (
+                      <div className="p-12 text-center">
+                        <Inbox className="w-12 h-12 text-slate-600 mx-auto mb-3" />
+                        <p className="text-slate-400 font-medium">No inquiries found</p>
+                        <p className="text-xs text-slate-500 mt-1">Adjust your filters or wait for new submissions.</p>
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-slate-800/60">
+                        {filteredInquiries.map((inq) => {
+                          const isExpanded = expandedInquiryId === inq.id;
+                          const createdDate = inq.createdAt?.toDate?.();
+                          const dateStr = createdDate
+                            ? createdDate.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })
+                            : "N/A";
+                          const timeStr = createdDate
+                            ? createdDate.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })
+                            : "";
+
+                          // Try to extract a display name from formData
+                          const displayName = inq.formData?.Name || inq.formData?.Destination || inq.formData?.Pickup_Location || "—";
+                          const displayDetail = inq.formData?.Email || inq.formData?.Excursion_Package || inq.formData?.Tour_Package || inq.formData?.Vehicle_Type || inq.formData?.Selected_Tour || "";
+
+                          const statusColors: Record<string, string> = {
+                            new: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30",
+                            pending: "bg-amber-500/20 text-amber-400 border-amber-500/30",
+                            processing: "bg-blue-500/20 text-blue-400 border-blue-500/30",
+                            completed: "bg-slate-500/20 text-slate-400 border-slate-500/30",
+                          };
+
+                          const categoryLabels: Record<string, string> = {
+                            "shore-excursions": "Shore Excursions",
+                            "day-excursions": "Day Excursions",
+                            "round-tours": "Round Tours",
+                            "contact": "Contact Form",
+                            "airport-transfers": "Airport Transfers",
+                            "tours": "Tours",
+                          };
+
+                          return (
+                            <div key={inq.id}>
+                              <div
+                                className={`px-6 py-4 flex items-center gap-4 cursor-pointer hover:bg-slate-800/30 transition-colors ${isExpanded ? "bg-slate-800/20" : ""}`}
+                                onClick={() => setExpandedInquiryId(isExpanded ? null : inq.id)}
+                              >
+                                {/* Date */}
+                                <div className="w-24 shrink-0">
+                                  <p className="text-xs font-bold text-slate-300">{dateStr}</p>
+                                  <p className="text-[10px] text-slate-500">{timeStr}</p>
+                                </div>
+
+                                {/* Category Badge */}
+                                <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-950/50 border border-emerald-800/30 text-emerald-400 shrink-0">
+                                  {categoryLabels[inq.category] || inq.category}
+                                </span>
+
+                                {/* Details */}
+                                <div className="flex-1 min-w-0">
+                                  <p className="text-sm font-semibold text-slate-200 truncate">{displayName}</p>
+                                  {displayDetail && <p className="text-xs text-slate-500 truncate">{displayDetail}</p>}
+                                </div>
+
+                                {/* Status Dropdown */}
+                                <select
+                                  value={inq.status}
+                                  onClick={(e) => e.stopPropagation()}
+                                  onChange={(e) => {
+                                    e.stopPropagation();
+                                    updateInquiryStatus(inq.id, e.target.value as any);
+                                  }}
+                                  className={`text-[10px] font-bold uppercase tracking-wider px-3 py-1.5 rounded-lg border cursor-pointer ${statusColors[inq.status]} bg-transparent focus:ring-1 focus:ring-emerald-500`}
+                                >
+                                  <option value="new">🟢 New</option>
+                                  <option value="pending">🟡 Pending</option>
+                                  <option value="processing">🔵 Processing</option>
+                                  <option value="completed">✅ Completed</option>
+                                </select>
+
+                                {/* Expand Arrow */}
+                                <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform duration-200 shrink-0 ${isExpanded ? "rotate-180" : ""}`} />
+                              </div>
+
+                              {/* Expanded Details */}
+                              <AnimatePresence>
+                                {isExpanded && (
+                                  <motion.div
+                                    initial={{ height: 0, opacity: 0 }}
+                                    animate={{ height: "auto", opacity: 1 }}
+                                    exit={{ height: 0, opacity: 0 }}
+                                    transition={{ duration: 0.2 }}
+                                    className="overflow-hidden"
+                                  >
+                                    <div className="px-6 py-4 bg-slate-800/20 border-t border-slate-800/40">
+                                      <h4 className="text-xs font-bold text-emerald-400 uppercase tracking-wider mb-3">Full Form Data</h4>
+                                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        {Object.entries(inq.formData || {}).map(([key, value]) => (
+                                          <div key={key} className="bg-slate-900/60 rounded-lg p-3 border border-slate-800/40">
+                                            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-0.5">{key.replace(/_/g, " ")}</p>
+                                            <p className="text-sm text-slate-200 break-words">{value || "—"}</p>
+                                          </div>
+                                        ))}
+                                      </div>
+                                      <div className="mt-3 pt-3 border-t border-slate-800/40 flex items-center gap-4 text-[10px] text-slate-500">
+                                        <span>ID: {inq.id}</span>
+                                        <span>Category: {categoryLabels[inq.category] || inq.category}</span>
+                                        {createdDate && <span>Submitted: {createdDate.toLocaleString()}</span>}
+                                      </div>
+                                    </div>
+                                  </motion.div>
+                                )}
+                              </AnimatePresence>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </motion.div>
+              )}
+
             </AnimatePresence>
           )}
         </div>
@@ -5581,6 +6592,26 @@ export default function AdminDashboard() {
                 <button disabled={saving} onClick={() => setDestToDelete(null)} className="px-4 py-2 rounded-xl border border-slate-800 text-slate-400 hover:text-white">Cancel</button>
                 <button disabled={saving} onClick={confirmDeleteDest} className="px-4 py-2 rounded-xl bg-red-500 hover:bg-red-600 text-white flex items-center gap-2">
                   {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : "Delete Destination"}
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Delete Blog Confirmation Modal */}
+      <AnimatePresence>
+        {blogToDelete && (
+          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => !saving && setBlogToDelete(null)} className="absolute inset-0 bg-black/80 backdrop-blur-sm" />
+            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="bg-slate-900 border border-slate-800 w-full max-w-sm rounded-2xl shadow-2xl relative z-10 p-6 text-center">
+              <Trash2 className="w-12 h-12 text-red-500 mx-auto mb-4 opacity-80" />
+              <h3 className="text-xl font-bold text-slate-200 mb-2">Delete Blog Post?</h3>
+              <p className="text-sm text-slate-400 mb-6">Are you sure you want to delete <strong>{blogToDelete.title}</strong>? This action cannot be undone and will remove it from the live website immediately.</p>
+              <div className="flex gap-3 justify-center">
+                <button disabled={saving} onClick={() => setBlogToDelete(null)} className="px-4 py-2 rounded-xl border border-slate-800 text-slate-400 hover:text-white">Cancel</button>
+                <button disabled={saving} onClick={handleDeleteBlog} className="px-4 py-2 rounded-xl bg-red-500 hover:bg-red-600 text-white flex items-center gap-2">
+                  {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : "Delete Blog"}
                 </button>
               </div>
             </motion.div>

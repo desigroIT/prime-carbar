@@ -14,6 +14,133 @@ interface TourTimelineProps {
   packageImages?: string[];
 }
 
+// Interactive Day Image Carousel component with auto-slide and navigation
+function DayImageCarousel({ 
+  images, 
+  dayTitle, 
+  dayNum, 
+  onImageClick,
+  places = [],
+  isMobile = false
+}: { 
+  images: string[]; 
+  dayTitle: string; 
+  dayNum: number;
+  onImageClick: (img: string) => void;
+  places?: string[];
+  isMobile?: boolean;
+}) {
+  const [index, setIndex] = useState(0);
+
+  useEffect(() => {
+    if (images.length <= 1) return;
+    const timer = setInterval(() => {
+      setIndex((prev) => (prev + 1) % images.length);
+    }, 4000); // Auto-slide every 4 seconds
+    return () => clearInterval(timer);
+  }, [images.length]);
+
+  if (images.length === 0) return null;
+
+  const currentImage = images[index];
+
+  return (
+    <div className="relative w-full h-full group overflow-hidden">
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={index}
+          initial={{ opacity: 0, scale: 1.03 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.4 }}
+          className="absolute inset-0 cursor-zoom-in"
+          onClick={(e) => {
+            e.stopPropagation();
+            onImageClick(currentImage);
+          }}
+        >
+          <Image
+            src={currentImage}
+            alt={`${dayTitle} - Image ${index + 1}`}
+            fill
+            className="object-cover transition-transform duration-700 group-hover:scale-105"
+            sizes={isMobile ? "(max-width: 1024px) 100vw, 50vw" : "(max-width: 1024px) 100vw, 30vw"}
+          />
+        </motion.div>
+      </AnimatePresence>
+
+      {/* Glassmorphic Gradient Overlay */}
+      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent pointer-events-none" />
+
+      {/* Day Pill Badge */}
+      <div className="absolute top-4 left-4 bg-white/20 backdrop-blur-md px-3 py-1 rounded-full text-xs font-semibold text-white border border-white/20 z-10 pointer-events-none">
+        Day {dayNum}
+      </div>
+
+      {/* Highlights Overlay (Desktop Only) */}
+      {!isMobile && (
+        <div className="absolute bottom-4 left-4 right-4 text-white pointer-events-none z-10">
+          <span className="text-[10px] uppercase tracking-widest text-[#a3c9a8] font-bold block mb-1">
+            Highlighted Stop
+          </span>
+          <h5 className="text-base font-bold leading-tight line-clamp-1 text-white">
+            {places && places.length > 0 ? places[0] : `Sri Lanka`}
+          </h5>
+        </div>
+      )}
+
+      {/* Multiple images count badge */}
+      {images.length > 1 && (
+        <div className="absolute top-4 right-4 bg-black/60 backdrop-blur-md px-2.5 py-1 rounded-full text-[10px] font-semibold text-white z-10">
+          {index + 1}/{images.length}
+        </div>
+      )}
+
+      {/* Slide Navigation indicators */}
+      {images.length > 1 && (
+        <div className="absolute bottom-4 right-4 flex gap-1.5 z-10">
+          {images.map((_, i) => (
+            <button
+              key={i}
+              onClick={(e) => {
+                e.stopPropagation();
+                setIndex(i);
+              }}
+              className={`h-1.5 rounded-full transition-all duration-300 ${
+                i === index ? "w-4 bg-white" : "w-1.5 bg-white/50"
+              }`}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Manual Navigation Arrows */}
+      {images.length > 1 && (
+        <>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              setIndex((prev) => (prev - 1 + images.length) % images.length);
+            }}
+            className="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              setIndex((prev) => (prev + 1) % images.length);
+            }}
+            className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function TourTimeline({ 
   itinerary, 
   activeDay, 
@@ -124,45 +251,19 @@ export default function TourTimeline({
               <div className="hidden lg:block absolute left-0 top-0 w-[30%] h-full pr-4">
                 {displayImages.length > 0 ? (
                   <motion.div 
-                    className="w-full h-full max-h-[280px] rounded-2xl overflow-hidden shadow-lg relative group border border-gray-100 cursor-zoom-in"
+                    className="w-full h-full max-h-[280px] rounded-2xl overflow-hidden shadow-lg relative group border border-gray-100"
                     whileHover={{ y: -4, scale: 1.02 }}
-                    onClick={() => {
-                      const imgIndex = lightboxItems.findIndex(item => item.src === displayImages[0]);
-                      if (imgIndex !== -1) setLightboxIndex(imgIndex);
-                    }}
                   >
-                    <Image
-                      src={displayImages[0]}
-                      alt={day.title}
-                      fill
-                      className="object-cover transition-transform duration-700 group-hover:scale-110"
-                      placeholder="blur"
-                      blurDataURL={`data:image/svg+xml;base64,${typeof window === 'undefined' ? Buffer.from('<svg width="700" height="475" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><defs><linearGradient id="g"><stop stop-color="#f6f7f8" offset="20%" /><stop stop-color="#edeef1" offset="50%" /><stop stop-color="#f6f7f8" offset="70%" /></linearGradient></defs><rect width="700" height="475" fill="#f6f7f8" /><rect id="r" width="700" height="475" fill="url(#g)" /><animate xlink:href="#r" attributeName="x" from="-700" to="700" dur="1s" repeatCount="indefinite"  /></svg>').toString('base64') : window.btoa('<svg width="700" height="475" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><defs><linearGradient id="g"><stop stop-color="#f6f7f8" offset="20%" /><stop stop-color="#edeef1" offset="50%" /><stop stop-color="#f6f7f8" offset="70%" /></linearGradient></defs><rect width="700" height="475" fill="#f6f7f8" /><rect id="r" width="700" height="475" fill="url(#g)" /><animate xlink:href="#r" attributeName="x" from="-700" to="700" dur="1s" repeatCount="indefinite"  /></svg>')}`}
+                    <DayImageCarousel
+                      images={displayImages}
+                      dayTitle={day.title}
+                      dayNum={day.day}
+                      places={day.places}
+                      onImageClick={(imgSrc) => {
+                        const imgIndex = lightboxItems.findIndex(item => item.src === imgSrc);
+                        if (imgIndex !== -1) setLightboxIndex(imgIndex);
+                      }}
                     />
-                    {/* Glassmorphic Gradient Overlay */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent opacity-85 group-hover:opacity-95 transition-opacity" />
-                    
-                    {/* Day Pill Badge */}
-                    <div className="absolute top-4 left-4 bg-white/20 backdrop-blur-md px-3 py-1 rounded-full text-xs font-semibold text-white border border-white/20">
-                      Day {day.day}
-                    </div>
-
-                    {/* Destination Text overlay */}
-                    <div className="absolute bottom-4 left-4 right-4 text-white">
-                      <span className="text-[10px] uppercase tracking-widest text-[#a3c9a8] font-bold block mb-1">
-                        Highlighted Stop
-                      </span>
-                      <h5 className="text-base font-bold leading-tight line-clamp-1 text-white">
-                        {day.places && day.places.length > 0 ? day.places[0] : `Sri Lanka`}
-                      </h5>
-                    </div>
-                    
-                    {/* Multiple images count */}
-                    {displayImages.length > 1 && (
-                      <div className="absolute top-4 right-4 bg-black/60 backdrop-blur-md px-3 py-1 rounded-full text-[10px] font-semibold text-white">
-                        +{displayImages.length - 1} More
-                      </div>
-                    )}
                   </motion.div>
                 ) : (
                   // Elegant placeholder
@@ -248,20 +349,17 @@ export default function TourTimeline({
                     {/* Mobile Day Images (Only visible on mobile/tablet) */}
                     {displayImages.length > 0 && (
                       <div
-                        className="lg:hidden mb-6 rounded-2xl overflow-hidden shadow-md cursor-zoom-in relative h-48"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          const imgIndex = lightboxItems.findIndex(item => item.src === displayImages[0]);
-                          if (imgIndex !== -1) setLightboxIndex(imgIndex);
-                        }}
+                        className="lg:hidden mb-6 rounded-2xl overflow-hidden shadow-md relative h-48"
                       >
-                        <Image
-                          src={displayImages[0]}
-                          alt={day.title}
-                          fill
-                          className="object-cover"
-                          placeholder="blur"
-                          blurDataURL={`data:image/svg+xml;base64,${typeof window === 'undefined' ? Buffer.from('<svg width="700" height="475" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><defs><linearGradient id="g"><stop stop-color="#f6f7f8" offset="20%" /><stop stop-color="#edeef1" offset="50%" /><stop stop-color="#f6f7f8" offset="70%" /></linearGradient></defs><rect width="700" height="475" fill="#f6f7f8" /><rect id="r" width="700" height="475" fill="url(#g)" /><animate xlink:href="#r" attributeName="x" from="-700" to="700" dur="1s" repeatCount="indefinite"  /></svg>').toString('base64') : window.btoa('<svg width="700" height="475" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><defs><linearGradient id="g"><stop stop-color="#f6f7f8" offset="20%" /><stop stop-color="#edeef1" offset="50%" /><stop stop-color="#f6f7f8" offset="70%" /></linearGradient></defs><rect width="700" height="475" fill="#f6f7f8" /><rect id="r" width="700" height="475" fill="url(#g)" /><animate xlink:href="#r" attributeName="x" from="-700" to="700" dur="1s" repeatCount="indefinite"  /></svg>')}`}
+                        <DayImageCarousel
+                          images={displayImages}
+                          dayTitle={day.title}
+                          dayNum={day.day}
+                          isMobile={true}
+                          onImageClick={(imgSrc) => {
+                            const imgIndex = lightboxItems.findIndex(item => item.src === imgSrc);
+                            if (imgIndex !== -1) setLightboxIndex(imgIndex);
+                          }}
                         />
                       </div>
                     )}
@@ -379,7 +477,7 @@ export default function TourTimeline({
             </button>
 
             {/* Main Image Container */}
-            <div className="relative max-w-4xl max-h-[80vh] px-4 flex flex-col items-center" onClick={(e) => e.stopPropagation()}>
+            <div className="relative w-full px-4 md:px-16 flex flex-col items-center" onClick={(e) => e.stopPropagation()}>
               <motion.img
                 key={lightboxIndex}
                 initial={{ opacity: 0, scale: 0.95 }}
@@ -388,7 +486,7 @@ export default function TourTimeline({
                 transition={{ duration: 0.3 }}
                 src={lightboxItems[lightboxIndex].src}
                 alt={lightboxItems[lightboxIndex].title}
-                className="max-w-full max-h-[70vh] rounded-xl object-contain shadow-2xl"
+                className="w-full max-w-6xl h-[60vh] md:h-[75vh] rounded-xl object-cover shadow-2xl"
               />
               
               {/* Glassmorphic Info Panel */}

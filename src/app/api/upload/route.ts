@@ -1,11 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
 import { v2 as cloudinary } from "cloudinary";
 
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
-});
+if (process.env.CLOUDINARY_URL) {
+  try {
+    const urlPattern = /^cloudinary:\/\/([^:]+):([^@]+)@(.+)$/;
+    const matches = process.env.CLOUDINARY_URL.match(urlPattern);
+    if (matches) {
+      cloudinary.config({
+        api_key: matches[1],
+        api_secret: matches[2],
+        cloud_name: matches[3],
+      });
+    }
+  } catch (err) {
+    console.error("Error parsing CLOUDINARY_URL:", err);
+  }
+} else {
+  cloudinary.config({
+    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+    api_key: process.env.CLOUDINARY_API_KEY,
+    api_secret: process.env.CLOUDINARY_API_SECRET,
+  });
+}
 
 export async function POST(req: NextRequest) {
   try {

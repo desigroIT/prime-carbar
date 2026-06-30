@@ -105,14 +105,16 @@ export default function PopularDestinations() {
             <button
               key={category.id}
               onClick={() => setSelectedCategory(category.id)}
-              className={`px-4 md:px-6 py-2 md:py-3 rounded-full font-medium transition-all text-xs md:text-base ${
+              className={`px-4 md:px-6 py-2 md:py-3 rounded-full transition-all text-xs md:text-base ${
                 selectedCategory === category.id
-                  ? "text-white shadow-lg"
-                  : "bg-white text-gray-700 hover:shadow-md"
+                  ? "shadow-lg font-bold"
+                  : "bg-white text-gray-700 hover:shadow-md font-medium"
               }`}
               style={{
                 backgroundColor:
-                  selectedCategory === category.id ? themeConfig.colors.primary : undefined,
+                  selectedCategory === category.id ? "#e9c46a" : undefined,
+                color:
+                  selectedCategory === category.id ? "#000000" : undefined,
               }}
             >
               {category.label}
@@ -224,8 +226,8 @@ export default function PopularDestinations() {
                         </Link>
                         <Link href={`/destinations#${destination.slug}`} className="flex-1 sm:flex-initial">
                           <button
-                            className="w-full sm:w-auto px-3 md:px-4 py-2 rounded-lg text-white font-medium flex items-center justify-center gap-2 hover:gap-3 transition-all text-xs md:text-sm"
-                            style={{ backgroundColor: themeConfig.colors.primary }}
+                            className="w-full sm:w-auto px-3 md:px-4 py-2 rounded-lg font-bold bg-[#e9c46a] hover:bg-[#dfb15b] transition-all flex items-center justify-center gap-2 hover:gap-3 text-xs md:text-sm"
+                            style={{ color: "#000000" }}
                           >
                             {t.destinations.exploreNow}
                             <ChevronRight className="w-3 h-3 md:w-4 md:h-4" />
@@ -256,8 +258,8 @@ export default function PopularDestinations() {
         >
           <Link href="/destinations">
             <button
-              className="claymorphic px-6 md:px-8 py-3 md:py-4 rounded-full text-white font-semibold flex items-center gap-2 mx-auto hover:gap-4 transition-all text-sm md:text-base"
-              style={{ backgroundColor: themeConfig.colors.primary }}
+              className="claymorphic px-6 md:px-8 py-3 md:py-4 rounded-full font-bold flex items-center gap-2 mx-auto hover:gap-4 transition-all text-sm md:text-base"
+              style={{ background: "linear-gradient(145deg, #e9c46a, #dfb15b)", color: "#000000" }}
             >
               View All Destinations
               <ChevronRight className="w-4 h-4 md:w-5 md:h-5" />

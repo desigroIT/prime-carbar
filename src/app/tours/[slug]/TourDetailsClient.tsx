@@ -2,8 +2,9 @@
 
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { Star, MapPin, Calendar, Users, Share2 } from "lucide-react";
+import { Star, MapPin, Calendar, Users, Share2, ArrowLeft } from "lucide-react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { themeConfig } from "@/config/themeConfig";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import TourTimeline from "@/components/tours/TourTimeline";
@@ -20,6 +21,7 @@ interface TourDetailsClientProps {
 export default function TourDetailsClient({ tour }: TourDetailsClientProps) {
   const { convertPrice } = useCurrency();
   const { t, language } = useLanguage();
+  const router = useRouter();
   const [activeDay, setActiveDay] = useState<number | null>(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
@@ -152,6 +154,18 @@ export default function TourDetailsClient({ tour }: TourDetailsClientProps) {
     <main className="min-h-screen">
       {/* Hero Section */}
       <section className="relative h-[500px] overflow-hidden">
+        {/* Go Back button */}
+        <div className="absolute top-24 md:top-28 left-0 right-0 z-20 pointer-events-none">
+          <div className="container-custom flex justify-start">
+            <button
+              onClick={() => router.back()}
+              className="pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-bold text-white bg-black/45 backdrop-blur-md border border-white/20 hover:bg-black/60 hover:text-[#C9A84C] hover:border-[#C9A84C]/50 transition-all shadow-lg active:scale-95 cursor-pointer group"
+            >
+              <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" />
+              Go Back
+            </button>
+          </div>
+        </div>
         {/* Background Image Carousel */}
         <div className="absolute inset-0">
           {localizedTour.images.map((img, index) => (
@@ -416,9 +430,9 @@ export default function TourDetailsClient({ tour }: TourDetailsClientProps) {
                     background: `linear-gradient(135deg, ${themeConfig.colors.primary} 0%, ${themeConfig.colors.secondary} 100%)`,
                   }}
                 >
-                  <h3 className="font-heading font-bold text-xl text-white mb-4">{t.common.needHelp}</h3>
+                  <h3 className="font-heading font-bold text-xl text-white mb-4">{t.tourDetails.needHelp}</h3>
                   <p className="text-white/90 text-sm mb-6">
-                    {t.common.helpText}
+                    {t.tourDetails.helpText}
                   </p>
                   <div className="space-y-3">
                     <a
@@ -427,13 +441,13 @@ export default function TourDetailsClient({ tour }: TourDetailsClientProps) {
                       style={{ color: themeConfig.colors.primary }}
                     >
                       <Users className="w-5 h-5 inline mr-2" />
-                      {t.common.callUsNow}
+                      {t.tourDetails.callUsNow}
                     </a>
                     <a
                       href={`mailto:${themeConfig.contact.email}`}
                       className="block w-full py-3 px-4 bg-white/20 text-white text-center rounded-xl font-semibold transition-all hover:bg-white/30 backdrop-blur-sm"
                     >
-                      {t.common.sendEmail}
+                      {t.tourDetails.sendEmail}
                     </a>
                   </div>
                 </motion.div>

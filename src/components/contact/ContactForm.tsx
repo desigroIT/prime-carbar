@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
-import { motion } from "framer-motion";
-import { Send, Loader2 } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Send, Loader2, AlertCircle } from "lucide-react";
 import { themeConfig } from "@/config/themeConfig";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { saveInquiry } from "@/utils/saveInquiry";
 
 interface FormData {
   name: string;
@@ -22,6 +23,29 @@ interface FormData {
 interface FormErrors {
   [key: string]: string;
 }
+
+interface FieldErrorProps {
+  error?: string;
+}
+
+const FieldError: React.FC<FieldErrorProps> = ({ error }) => {
+  return (
+    <AnimatePresence>
+      {error && (
+        <motion.div
+          initial={{ opacity: 0, y: 8, scale: 0.95 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: 8, scale: 0.95 }}
+          className="absolute z-10 bottom-full left-0 mb-2 px-3 py-1.5 bg-red-600 text-white text-xs font-bold rounded-lg shadow-xl flex items-center gap-1.5 border border-red-500 pointer-events-none"
+        >
+          <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+          <span>{error}</span>
+          <div className="absolute top-full left-4 w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[6px] border-t-red-600" />
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+};
 
 export default function ContactForm() {
   const { t, language } = useLanguage();
@@ -49,11 +73,11 @@ export default function ContactForm() {
       FR: "Le nom est requis",
       IT: "Il nome è obbligatorio"
     },
-    emailReq: {
-      EN: "Email is required",
-      DE: "E-Mail ist erforderlich",
-      FR: "L'adresse e-mail est requise",
-      IT: "L'e-mail è obbligatorio"
+    countryReq: {
+      EN: "Country is required",
+      DE: "Land ist erforderlich",
+      FR: "Le pays est requis",
+      IT: "Il paese è obbligatorio"
     },
     emailInv: {
       EN: "Invalid email format",
@@ -67,11 +91,17 @@ export default function ContactForm() {
       FR: "Le téléphone est requis",
       IT: "Il telefono è obbligatorio"
     },
-    inquiryReq: {
-      EN: "Please describe your inquiry",
-      DE: "Bitte beschreiben Sie Ihre Anfrage",
-      FR: "Veuillez décrire votre demande",
-      IT: "Descrivi la tua richiesta"
+    adultsReq: {
+      EN: "Number of adults is required",
+      DE: "Anzahl der Erwachsenen ist erforderlich",
+      FR: "Le nombre d'adultes est requis",
+      IT: "Il numero di adulti è obbligatorio"
+    },
+    arrivalReq: {
+      EN: "Arrival date is required",
+      DE: "Ankunftsdatum ist erforderlich",
+      FR: "La date d'arrivée est requise",
+      IT: "La data di arrivo è obbligatoria"
     }
   };
 
@@ -79,13 +109,14 @@ export default function ContactForm() {
     const newErrors: FormErrors = {};
 
     if (!formData.name.trim()) newErrors.name = validationLabels.nameReq[language] || validationLabels.nameReq.EN;
-    if (!formData.email.trim()) {
-      newErrors.email = validationLabels.emailReq[language] || validationLabels.emailReq.EN;
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+    if (!formData.country.trim()) newErrors.country = validationLabels.countryReq[language] || validationLabels.countryReq.EN;
+    if (!formData.phone.trim()) newErrors.phone = validationLabels.phoneReq[language] || validationLabels.phoneReq.EN;
+    if (!formData.noOfAdults.trim()) newErrors.noOfAdults = validationLabels.adultsReq[language] || validationLabels.adultsReq.EN;
+    if (!formData.arrivalDate.trim()) newErrors.arrivalDate = validationLabels.arrivalReq[language] || validationLabels.arrivalReq.EN;
+
+    if (formData.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
       newErrors.email = validationLabels.emailInv[language] || validationLabels.emailInv.EN;
     }
-    if (!formData.phone.trim()) newErrors.phone = validationLabels.phoneReq[language] || validationLabels.phoneReq.EN;
-    if (!formData.inquiry.trim()) newErrors.inquiry = validationLabels.inquiryReq[language] || validationLabels.inquiryReq.EN;
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -110,11 +141,49 @@ export default function ContactForm() {
 
     setIsSubmitting(true);
 
-    // Simulate API call
-    setTimeout(() => {
-      console.log("Form Data:", formData);
+    try {
+      const res = await fetch("https://formsubmit.co/ajax/primecarbar@gmail.com", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify({
+          Name: formData.name,
+          Country: formData.country || "Not specified",
+          Email: formData.email,
+          Phone: formData.phone,
+          Adults: formData.noOfAdults || "0",
+          Kids: formData.noOfKids || "0",
+          Infants: formData.noOfInfants || "0",
+          Arrival_Date: formData.arrivalDate || "Not specified",
+          Departure_Date: formData.departureDate || "Not specified",
+          Message: formData.inquiry,
+          _subject: `New Online Inquiry from ${formData.name}`,
+          _template: "table"
+        }),
+      });
+
+      if (!res.ok) {
+        throw new Error("Failed to send inquiry");
+      }
+
       setIsSubmitting(false);
       setSubmitSuccess(true);
+
+      // Save to Firebase Firestore
+      await saveInquiry("contact", {
+        Name: formData.name,
+        Country: formData.country || "Not specified",
+        Email: formData.email,
+        Phone: formData.phone,
+        Adults: formData.noOfAdults || "0",
+        Kids: formData.noOfKids || "0",
+        Infants: formData.noOfInfants || "0",
+        Arrival_Date: formData.arrivalDate || "Not specified",
+        Departure_Date: formData.departureDate || "Not specified",
+        Message: formData.inquiry,
+      });
 
       // Reset form after 3 seconds
       setTimeout(() => {
@@ -132,7 +201,11 @@ export default function ContactForm() {
         });
         setSubmitSuccess(false);
       }, 3000);
-    }, 2000);
+    } catch (err) {
+      console.error("Inquiry form submission error:", err);
+      setIsSubmitting(false);
+      alert("Failed to send your inquiry. Please check your network or try again.");
+    }
   };
 
   const formLabels = {
@@ -274,33 +347,36 @@ export default function ContactForm() {
                   <label className="block text-sm font-semibold text-gray-700 mb-2">
                     {t.contact.name} <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    type="text"
-                    name="name"
-                    value={formData.name}
-                    onChange={handleChange}
-                    className={`w-full px-4 py-3 rounded-lg border ${
-                      errors.name ? "border-red-500" : "border-gray-300"
-                    } focus:ring-2 focus:ring-primary focus:border-transparent transition-all`}
-                    placeholder="Your full name"
-                  />
-                  {errors.name && (
-                    <p className="text-red-500 text-xs mt-1">{errors.name}</p>
-                  )}
+                  <div className="relative">
+                    <input
+                      type="text"
+                      name="name"
+                      value={formData.name}
+                      onChange={handleChange}
+                      className={`w-full px-4 py-3 rounded-lg border ${errors.name ? "border-red-500" : "border-gray-300"
+                        } focus:ring-2 focus:ring-primary focus:border-transparent transition-all`}
+                      placeholder="Your full name"
+                    />
+                    <FieldError error={errors.name} />
+                  </div>
                 </div>
 
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">
                     {getLabel("country")} <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    type="text"
-                    name="country"
-                    value={formData.country}
-                    onChange={handleChange}
-                    className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
-                    placeholder={getLabel("placeholderCountry")}
-                  />
+                  <div className="relative">
+                    <input
+                      type="text"
+                      name="country"
+                      value={formData.country}
+                      onChange={handleChange}
+                      className={`w-full px-4 py-3 rounded-lg border ${errors.country ? "border-red-500" : "border-gray-300"
+                        } focus:ring-2 focus:ring-primary focus:border-transparent transition-all`}
+                      placeholder={getLabel("placeholderCountry")}
+                    />
+                    <FieldError error={errors.country} />
+                  </div>
                 </div>
               </div>
 
@@ -308,40 +384,38 @@ export default function ContactForm() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    {t.contact.email} <span className="text-red-500">*</span>
+                    {t.contact.email}
                   </label>
-                  <input
-                    type="email"
-                    name="email"
-                    value={formData.email}
-                    onChange={handleChange}
-                    className={`w-full px-4 py-3 rounded-lg border ${
-                      errors.email ? "border-red-500" : "border-gray-300"
-                    } focus:ring-2 focus:ring-primary focus:border-transparent transition-all`}
-                    placeholder="your@email.com"
-                  />
-                  {errors.email && (
-                    <p className="text-red-500 text-xs mt-1">{errors.email}</p>
-                  )}
+                  <div className="relative">
+                    <input
+                      type="email"
+                      name="email"
+                      value={formData.email}
+                      onChange={handleChange}
+                      className={`w-full px-4 py-3 rounded-lg border ${errors.email ? "border-red-500" : "border-gray-300"
+                        } focus:ring-2 focus:ring-primary focus:border-transparent transition-all`}
+                      placeholder="your@email.com"
+                    />
+                    <FieldError error={errors.email} />
+                  </div>
                 </div>
 
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">
                     {t.contact.phone} <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    type="tel"
-                    name="phone"
-                    value={formData.phone}
-                    onChange={handleChange}
-                    className={`w-full px-4 py-3 rounded-lg border ${
-                      errors.phone ? "border-red-500" : "border-gray-300"
-                    } focus:ring-2 focus:ring-primary focus:border-transparent transition-all`}
-                    placeholder="+1 234 567 890"
-                  />
-                  {errors.phone && (
-                    <p className="text-red-500 text-xs mt-1">{errors.phone}</p>
-                  )}
+                  <div className="relative">
+                    <input
+                      type="tel"
+                      name="phone"
+                      value={formData.phone}
+                      onChange={handleChange}
+                      className={`w-full px-4 py-3 rounded-lg border ${errors.phone ? "border-red-500" : "border-gray-300"
+                        } focus:ring-2 focus:ring-primary focus:border-transparent transition-all`}
+                      placeholder="+1 234 567 890"
+                    />
+                    <FieldError error={errors.phone} />
+                  </div>
                 </div>
               </div>
 
@@ -349,17 +423,21 @@ export default function ContactForm() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    {getLabel("adults")}
+                    {getLabel("adults")} <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    type="number"
-                    name="noOfAdults"
-                    min="0"
-                    value={formData.noOfAdults}
-                    onChange={handleChange}
-                    className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
-                    placeholder="2"
-                  />
+                  <div className="relative">
+                    <input
+                      type="number"
+                      name="noOfAdults"
+                      min="0"
+                      value={formData.noOfAdults}
+                      onChange={handleChange}
+                      className={`w-full px-4 py-3 rounded-lg border ${errors.noOfAdults ? "border-red-500" : "border-gray-300"
+                        } focus:ring-2 focus:ring-primary focus:border-transparent transition-all`}
+                      placeholder="2"
+                    />
+                    <FieldError error={errors.noOfAdults} />
+                  </div>
                 </div>
 
                 <div>
@@ -397,15 +475,19 @@ export default function ContactForm() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    {getLabel("arrival")}
+                    {getLabel("arrival")} <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    type="date"
-                    name="arrivalDate"
-                    value={formData.arrivalDate}
-                    onChange={handleChange}
-                    className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
-                  />
+                  <div className="relative">
+                    <input
+                      type="date"
+                      name="arrivalDate"
+                      value={formData.arrivalDate}
+                      onChange={handleChange}
+                      className={`w-full px-4 py-3 rounded-lg border ${errors.arrivalDate ? "border-red-500" : "border-gray-300"
+                        } focus:ring-2 focus:ring-primary focus:border-transparent transition-all`}
+                    />
+                    <FieldError error={errors.arrivalDate} />
+                  </div>
                 </div>
 
                 <div>
@@ -425,21 +507,16 @@ export default function ContactForm() {
               {/* Row 5: Inquiry */}
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-2">
-                  {t.contact.message} <span className="text-red-500">*</span>
+                  {t.contact.message}
                 </label>
                 <textarea
                   name="inquiry"
                   value={formData.inquiry}
                   onChange={handleChange}
                   rows={6}
-                  className={`w-full px-4 py-3 rounded-lg border ${
-                    errors.inquiry ? "border-red-500" : "border-gray-300"
-                  } focus:ring-2 focus:ring-primary focus:border-transparent transition-all resize-none`}
+                  className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-primary focus:border-transparent transition-all resize-none"
                   placeholder={getLabel("placeholderInquiry")}
                 />
-                {errors.inquiry && (
-                  <p className="text-red-500 text-xs mt-1">{errors.inquiry}</p>
-                )}
               </div>
 
               {/* Submit Button */}

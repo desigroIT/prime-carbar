@@ -195,8 +195,8 @@ export default function TourPackages() {
                       </Link>
                       <Link href={bookLink}>
                         <button
-                          className="w-full px-4 py-3 rounded-lg font-semibold text-white transition-all hover:shadow-lg text-xs tracking-wider uppercase flex items-center justify-center gap-2"
-                          style={{ backgroundColor: themeConfig.colors.primary }}
+                          className="w-full px-4 py-3 rounded-lg font-bold bg-[#e9c46a] hover:bg-[#dfb15b] transition-all hover:shadow-lg text-xs tracking-wider uppercase flex items-center justify-center gap-2"
+                          style={{ color: "#000000", fontWeight: "bold" }}
                         >
                           {pkg.button2Text || t.packages.bookNow}
                           <ArrowRight className="w-4 h-4" />
@@ -219,8 +219,8 @@ export default function TourPackages() {
         >
           <Link href="/tours">
             <button
-              className="claymorphic px-8 py-4 rounded-full text-white font-semibold flex items-center gap-2 mx-auto hover:gap-4 transition-all"
-              style={{ backgroundColor: themeConfig.colors.primary }}
+              className="claymorphic px-8 py-4 rounded-full font-bold flex items-center gap-2 mx-auto hover:gap-4 transition-all"
+              style={{ background: "linear-gradient(145deg, #e9c46a, #dfb15b)", color: "#000000" }}
             >
               View All Tour Packages
               <ArrowRight className="w-5 h-5" />

@@ -3,9 +3,9 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
-import { 
-  Compass, MapPin, Calendar, Star, Users, MessageSquare, 
-  Send, Phone, Mail, Award, Shield, Check, Clock, X, ChevronRight as ArrowRight 
+import {
+  Compass, MapPin, Calendar, Star, Users, MessageSquare,
+  Send, Phone, Mail, Award, Shield, Check, Clock, X, ChevronRight as ArrowRight
 } from "lucide-react";
 import TopBar from "@/components/navigation/TopBar";
 import Navbar from "@/components/navigation/Navbar";
@@ -14,6 +14,7 @@ import { useTourPackages } from "@/hooks/useTourPackages";
 import { themeConfig } from "@/config/themeConfig";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { saveInquiry } from "@/utils/saveInquiry";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 30 },
@@ -27,7 +28,7 @@ export default function AllToursPage() {
   const [activeTab, setActiveTab] = useState<"all" | "round-tours" | "services">("all");
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [selectedPackageTitle, setSelectedPackageTitle] = useState("");
-  
+
   // Booking Form State
   const [formData, setFormData] = useState({
     name: "",
@@ -64,11 +65,47 @@ export default function AllToursPage() {
     setIsFormModalOpen(true);
   };
 
-  const handleFormSubmit = (e: React.FormEvent) => {
+  const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Send via email using FormSubmit
+    try {
+      await fetch("https://formsubmit.co/ajax/primecarbar@gmail.com", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify({
+          Name: formData.name,
+          Email: formData.email,
+          Phone: formData.phone,
+          Preferred_Start_Date: formData.date,
+          Number_of_Travelers: formData.travelers,
+          Selected_Tour: formData.selectedPackage,
+          Additional_Notes: formData.message || "No additional notes",
+          _subject: `New Tour Booking Inquiry - ${formData.selectedPackage}`,
+          _template: "table"
+        }),
+      });
+    } catch (err) {
+      console.error("Email submission error:", err);
+    }
+
+    // Also send via WhatsApp
     const messageText = `*PrimeCarbar Travels - Tour Booking Inquiry*%0A%0A👤 *Name:* ${formData.name}%0A✉️ *Email:* ${formData.email}%0A📞 *WhatsApp/Phone:* ${formData.phone}%0A📅 *Preferred Start Date:* ${formData.date}%0A👥 *No. of Travelers:* ${formData.travelers}%0A🗺️ *Selected Tour/Service:* ${formData.selectedPackage}%0A💬 *Additional Notes:* ${formData.message}`;
-    
-    // Redirect to WhatsApp
+
+    // Save to Firebase Firestore
+    await saveInquiry("tours", {
+      Name: formData.name,
+      Email: formData.email,
+      Phone: formData.phone,
+      Preferred_Start_Date: formData.date,
+      Number_of_Travelers: formData.travelers,
+      Selected_Tour: formData.selectedPackage,
+      Additional_Notes: formData.message || "No additional notes",
+    });
+
     window.open(`https://wa.me/94717922356?text=${messageText}`, "_blank");
     setIsFormModalOpen(false);
   };
@@ -175,11 +212,11 @@ export default function AllToursPage() {
       <section className="relative min-h-[50vh] flex items-center justify-center overflow-hidden py-24" style={{ paddingTop: "120px" }}>
         {/* Background Overlay */}
         <div className="absolute inset-0 bg-[#0a180e]" />
-        
+
         {/* Scenic Backdrop */}
-        <div 
+        <div
           className="absolute inset-0 bg-cover bg-center"
-          style={{ 
+          style={{
             backgroundImage: "url('https://images.unsplash.com/photo-1544644181-1484b3fdfc62?auto=format&fit=crop&q=80&w=1600')",
             opacity: 0.35,
             filter: "brightness(0.65)"
@@ -187,9 +224,9 @@ export default function AllToursPage() {
         />
 
         {/* Dark Vignette Overlay */}
-        <div 
+        <div
           className="absolute inset-0 pointer-events-none z-10"
-          style={{ 
+          style={{
             background: "linear-gradient(to bottom, rgba(10, 24, 14, 0.2) 0%, rgba(10, 24, 14, 0.95) 100%)"
           }}
         />
@@ -235,11 +272,10 @@ export default function AllToursPage() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`px-6 py-2.5 rounded-lg text-xs md:text-sm font-bold transition-all ${
-                  activeTab === tab.id 
-                    ? "text-white shadow" 
+                className={`px-6 py-2.5 rounded-lg text-xs md:text-sm font-bold transition-all ${activeTab === tab.id
+                    ? "text-white shadow"
                     : "text-gray-600 hover:text-gray-900"
-                }`}
+                  }`}
                 style={{
                   backgroundColor: activeTab === tab.id ? themeConfig.colors.primary : "transparent"
                 }}
@@ -254,7 +290,7 @@ export default function AllToursPage() {
       {/* ─── TOURS GRID ──────────────────────────────────────────────────── */}
       <section className="py-20 bg-white">
         <div className="container-custom">
-          
+
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             <AnimatePresence mode="popLayout">
               {filteredCards.map((pkg, idx) => {
@@ -285,7 +321,7 @@ export default function AllToursPage() {
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.9 }}
                     transition={{ duration: 0.3 }}
-                    whileHover={{ 
+                    whileHover={{
                       y: -12,
                       boxShadow: "0 20px 40px rgba(0,0,0,0.1)",
                       borderColor: themeConfig.colors.secondary
@@ -294,15 +330,15 @@ export default function AllToursPage() {
                   >
                     {/* Image Container */}
                     <div className="relative h-64 overflow-hidden">
-                      <img 
-                        src={pkg.images && pkg.images[0] ? pkg.images[0] : "https://images.unsplash.com/photo-1552465011-b4e21bf6e79a?w=800"} 
-                        alt={localizedTitle} 
-                        className="w-full h-full object-cover transition-transform duration-700 hover:scale-105" 
+                      <img
+                        src={pkg.images && pkg.images[0] ? pkg.images[0] : "https://images.unsplash.com/photo-1552465011-b4e21bf6e79a?w=800"}
+                        alt={localizedTitle}
+                        className="w-full h-full object-cover transition-transform duration-700 hover:scale-105"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-                      
+
                       {/* Duration Badge */}
-                      <div 
+                      <div
                         className="absolute top-4 left-4 text-white text-xs font-bold tracking-wider uppercase px-4 py-2 rounded-full border border-white/20 backdrop-blur-md flex items-center gap-1.5"
                         style={{ backgroundColor: themeConfig.colors.primaryAlpha }}
                       >
@@ -323,11 +359,11 @@ export default function AllToursPage() {
                         <h3 className="text-xl font-bold text-gray-900 mb-3 min-h-[56px] flex items-center">
                           {localizedTitle}
                         </h3>
-                        
+
                         <p className="text-sm text-gray-600 mb-6 leading-relaxed line-clamp-3">
                           {localizedDescription}
                         </p>
-                        
+
                         {/* Destinations Covered */}
                         <div className="mb-6">
                           <span className="text-[10px] font-bold tracking-wider text-gray-400 uppercase block mb-2">
@@ -346,7 +382,7 @@ export default function AllToursPage() {
                       {/* Actions */}
                       <div className="grid grid-cols-2 gap-3 mt-4 border-t border-gray-100 pt-5">
                         <Link href={detailLink}>
-                          <button 
+                          <button
                             className="w-full py-3 rounded-xl font-bold text-xs tracking-widest uppercase transition-all duration-200 hover:opacity-90 hover:shadow-md active:scale-95 text-center flex items-center justify-center gap-1.5"
                             style={{ backgroundColor: "rgba(15,81,50,0.12)", border: `1.5px solid ${themeConfig.colors.primary}`, color: themeConfig.colors.primary }}
                           >
@@ -354,10 +390,10 @@ export default function AllToursPage() {
                             <ArrowRight className="w-3.5 h-3.5" />
                           </button>
                         </Link>
-                        <button 
+                        <button
                           onClick={() => openInquiryModal(localizedTitle)}
-                          className="w-full py-3 rounded-xl font-bold text-xs tracking-widest uppercase transition-all duration-300 text-white hover:shadow-lg"
-                          style={{ backgroundColor: themeConfig.colors.primary }}
+                          className="w-full py-3 rounded-xl font-bold text-xs tracking-widest uppercase transition-all duration-300 bg-[#e9c46a] hover:bg-[#dfb15b] hover:shadow-lg"
+                          style={{ color: "#000000", fontWeight: "bold" }}
                         >
                           {t.packages.bookNow}
                         </button>
@@ -376,9 +412,9 @@ export default function AllToursPage() {
       <AnimatePresence>
         {isFormModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            
+
             {/* Backdrop */}
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -387,14 +423,14 @@ export default function AllToursPage() {
             />
 
             {/* Modal Container */}
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
               className="relative w-full max-w-xl rounded-2xl border border-gray-100 p-6 md:p-8 overflow-hidden shadow-2xl z-10 bg-white"
             >
               <div className="absolute top-4 right-4">
-                <button 
+                <button
                   onClick={() => setIsFormModalOpen(false)}
                   className="text-gray-400 hover:text-gray-600 p-1 transition-colors"
                 >
@@ -424,8 +460,8 @@ export default function AllToursPage() {
                   <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">
                     {t.contact.name}
                   </label>
-                  <input 
-                    type="text" 
+                  <input
+                    type="text"
                     name="name"
                     required
                     value={formData.name}
@@ -440,8 +476,8 @@ export default function AllToursPage() {
                     <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">
                       {t.contact.email}
                     </label>
-                    <input 
-                      type="email" 
+                    <input
+                      type="email"
                       name="email"
                       required
                       value={formData.email}
@@ -454,8 +490,8 @@ export default function AllToursPage() {
                     <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">
                       {t.contact.phone}
                     </label>
-                    <input 
-                      type="tel" 
+                    <input
+                      type="tel"
                       name="phone"
                       required
                       value={formData.phone}
@@ -471,8 +507,8 @@ export default function AllToursPage() {
                     <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">
                       {modalLabels.startDate[language] || modalLabels.startDate["EN"]}
                     </label>
-                    <input 
-                      type="date" 
+                    <input
+                      type="date"
                       name="date"
                       required
                       value={formData.date}
@@ -484,13 +520,13 @@ export default function AllToursPage() {
                     <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">
                       {t.servicesPage.paxSelect}
                     </label>
-                    <select 
+                    <select
                       name="travelers"
                       value={formData.travelers}
                       onChange={handleInputChange}
                       className="w-full px-4 py-2.5 rounded-lg text-sm bg-gray-50 border border-gray-200 text-gray-900 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-all"
                     >
-                      {[1,2,3,4,5,6,7,8,9,10].map(n => (
+                      {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => (
                         <option key={n} value={n}>{n} {n > 1 ? (modalLabels.travelersText[language] || modalLabels.travelersText["EN"]) : (modalLabels.travelerText[language] || modalLabels.travelerText["EN"])}</option>
                       ))}
                       <option value="10+">{modalLabels.groupText[language] || modalLabels.groupText["EN"]}</option>
@@ -502,7 +538,7 @@ export default function AllToursPage() {
                   <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">
                     {modalLabels.selectTour[language] || modalLabels.selectTour["EN"]}
                   </label>
-                  <select 
+                  <select
                     name="selectedPackage"
                     value={formData.selectedPackage}
                     onChange={handleInputChange}
@@ -522,7 +558,7 @@ export default function AllToursPage() {
                   <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">
                     {t.servicesPage.specialRequests}
                   </label>
-                  <textarea 
+                  <textarea
                     name="message"
                     rows={3}
                     value={formData.message}

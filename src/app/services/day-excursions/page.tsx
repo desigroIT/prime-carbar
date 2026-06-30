@@ -1,17 +1,19 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import {
   Compass, MessageSquare,
-  Send, Award, Shield, Clock, ChevronDown, X
+  Send, Award, Shield, Clock, ChevronDown, X, Mail, Loader2, Check,
+  ChevronLeft, ChevronRight
 } from "lucide-react";
 import Image from "next/image";
 import TopBar from "@/components/navigation/TopBar";
 import Navbar from "@/components/navigation/Navbar";
 import Footer from "@/components/navigation/Footer";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { saveInquiry } from "@/utils/saveInquiry";
 
 // ─── TYPES & INTERFACES ──────────────────────────────────────────────────
 
@@ -19,6 +21,7 @@ interface ExcursionCard {
   id: string;
   title: string;
   image: string;
+  images: string[];
   highlights: string[];
   duration: string;
   includes: string[];
@@ -38,7 +41,17 @@ const excursionPackages: ExcursionCard[] = [
   {
     id: "galle-fort",
     title: "Galle Old City & Dutch Fort",
-    image: "/packages/DayExcursions/image1.jpg",
+    image: "/packages/DayExcursions/Galle-Old-City/Old-Town-of-Galle-and-its-fortifications.webp",
+    images: [
+      "/packages/DayExcursions/Galle-Old-City/Old-Town-of-Galle-and-its-fortifications.webp",
+      "/packages/DayExcursions/Galle-Old-City/20160216-Galle-Old-town-Tor-P1250058.jpg",
+      "/packages/DayExcursions/Galle-Old-City/49e8460aefec2fddd6ac410bce1a481a.jpg",
+      "/packages/DayExcursions/Galle-Old-City/LK60041300-06-E-1280-720.jpg",
+      "/packages/DayExcursions/Galle-Old-City/images.jpeg",
+      "/packages/DayExcursions/Galle-Old-City/japanese-peace-pagoda.jpg",
+      "/packages/DayExcursions/Galle-Old-City/jungle-beach-sri-lanka-5c8537ba46e0fb00014319b6.jpg",
+      "/packages/DayExcursions/Galle-Old-City/shutterstock-560144029_destinationMain_1533723127990.jpeg"
+    ],
     duration: "Full Day (8-10 Hours)",
     highlights: [
       "Explore Galle Old City & UNESCO Dutch Fort",
@@ -84,9 +97,77 @@ const excursionPackages: ExcursionCard[] = [
     }
   },
   {
+    id: "elephant-sanctuary",
+    title: "Pinnawala Elephant Orphanage",
+    image: "/packages/DayExcursions/Pinnawala-Elephant/img_7094-edited.jpg",
+    images: [
+      "/packages/DayExcursions/Pinnawala-Elephant/img_7094-edited.jpg",
+      "/packages/DayExcursions/Pinnawala-Elephant/4_SlonyPinnavela_20190224-2-scaled-e1593859511363.jpg",
+      "/packages/DayExcursions/Pinnawala-Elephant/kwngg2wephdi4buepzgq.jpg",
+      "/packages/DayExcursions/Pinnawala-Elephant/images.jpeg",
+      "/packages/DayExcursions/Pinnawala-Elephant/images (1).jpeg",
+      "/packages/DayExcursions/Pinnawala-Elephant/images (2).jpeg"
+    ],
+    duration: "Full Day (7-9 Hours)",
+    highlights: [
+      "Visit Pinnawala Elephant Orphanage",
+      "Observe baby elephants being bottle-fed with milk",
+      "Watch the majestic herd bathing in the Maha Oya river",
+      "Scenic journey through lush tropical landscapes"
+    ],
+    includes: ["Orphanage Entry Tickets", "River View Lunch Access", "Private AC Car/Van", "Driver Chauffeur"],
+    localized: {
+      DE: {
+        title: "Elefantenwaisenhaus Pinnawala",
+        duration: "Ganztägig (7-9 Stunden)",
+        highlights: [
+          "Besuch des Elefantenwaisenhauses Pinnawala",
+          "Beobachten Sie, wie Babyelefanten mit der Flasche gefüttert werden",
+          "Sehen Sie der majestätischen Herde beim Baden im Fluss Maha Oya zu",
+          "Malerische Reise durch üppige tropische Landschaften"
+        ],
+        includes: ["Eintrittskarten Waisenhaus", "Mittagessen mit Flussblick", "Privates AC Auto/Van", "Fahrer Chauffeur"]
+      },
+      FR: {
+        title: "Orphelinat d'éléphants de Pinnawala",
+        duration: "Journée complète (7-9 heures)",
+        highlights: [
+          "Visitez l'orphelinat d'éléphants de Pinnawala",
+          "Observez les bébés éléphants nourris au biberon avec du lait",
+          "Regardez le troupeau majestueux se baigner dans la rivière Maha Oya",
+          "Voyage pittoresque à travers des paysages tropicaux luxuriants"
+        ],
+        includes: ["Billets d'entrée à l'orphelinat", "Accès déjeuner avec vue sur la rivière", "Voiture/Van privé climatisé", "Chauffeur de direction"]
+      },
+      IT: {
+        title: "Orfanotrofio degli elefanti di Pinnawala",
+        duration: "Giornata intera (7-9 ore)",
+        highlights: [
+          "Visita l'orfanotrofio degli elefanti di Pinnawala",
+          "Osserva gli elefanti neonati allattati con il biberon",
+          "Guarda la maestosa mandria fare il bagno nel fiume Maha Oya",
+          "Viaggio panoramico attraverso lussureggianti paesaggi tropicali"
+        ],
+        includes: ["Biglietti d'ingresso all'orfanotrofio", "Pranzo con vista sul fiume", "Auto/Van privato con aria condizionata", "Autista Chauffeur"]
+      }
+    }
+  },
+  {
     id: "wildlife-safari",
     title: "Udawalawe or Yala National Park Safari",
-    image: "/packages/DayExcursions/image2.jpg",
+    image: "/packages/DayExcursions/Udawalawe/ab5ed8b2-25bf-46a2-bfcd-0a4e0b877d90_yala-national-park-safari-from-udawalawe.png",
+    images: [
+      "/packages/DayExcursions/Udawalawe/ab5ed8b2-25bf-46a2-bfcd-0a4e0b877d90_yala-national-park-safari-from-udawalawe.png",
+      "/packages/DayExcursions/Udawalawe/really-wildlife-udawalawe-leopard.webp",
+      "/packages/DayExcursions/Udawalawe/udawalawe-yala-bundala-mirissa-op-3.jpg",
+      "/packages/DayExcursions/Udawalawe/caption.jpg",
+      "/packages/DayExcursions/Udawalawe/caption (1).jpg",
+      "/packages/DayExcursions/Udawalawe/caption (2).jpg",
+      "/packages/DayExcursions/Udawalawe/37.jpg",
+      "/packages/DayExcursions/Udawalawe/b0.jpg",
+      "/packages/DayExcursions/Udawalawe/f3.jpg",
+      "/packages/DayExcursions/Udawalawe/images.jpeg"
+    ],
     duration: "Full Day (10-12 Hours)",
     highlights: [
       "Witness majestic Sri Lankan elephants in the wild",
@@ -134,7 +215,20 @@ const excursionPackages: ExcursionCard[] = [
   {
     id: "coastal-wonders",
     title: "Whale Watching & Coastal Experience",
-    image: "/packages/DayExcursions/image3.jpg",
+    image: "/packages/DayExcursions/Whale-Watching/Turtles-in-Sri+Lanka.webp",
+    images: [
+      "/packages/DayExcursions/Whale-Watching/Turtles-in-Sri+Lanka.webp",
+      "/packages/DayExcursions/Whale-Watching/LSL_B2_Sea-Turtle-Hatchery-and-Rescue-Centre_800x1000.jpg",
+      "/packages/DayExcursions/Whale-Watching/Halpewatte-Tea-Factory-Tea-Plantation-in-Sri-Lanka.jpg",
+      "/packages/DayExcursions/Whale-Watching/-65605675779_125597465127_1499703790_n.jpg",
+      "/packages/DayExcursions/Whale-Watching/7Plb4S2etlCZ.jpg",
+      "/packages/DayExcursions/Whale-Watching/800x750-17.jpg",
+      "/packages/DayExcursions/Whale-Watching/S4.jpg",
+      "/packages/DayExcursions/Whale-Watching/ep29e5zs0fadacjhqabp.jpg",
+      "/packages/DayExcursions/Whale-Watching/images.jpeg",
+      "/packages/DayExcursions/Whale-Watching/images (1).jpeg",
+      "/packages/DayExcursions/Whale-Watching/images (2).jpeg"
+    ],
     duration: "Full Day (9-11 Hours)",
     highlights: [
       "Whale watching boat cruise in Mirissa waters",
@@ -182,7 +276,16 @@ const excursionPackages: ExcursionCard[] = [
   {
     id: "nature-gems",
     title: "Madu River Safari & Sri Lankan Gems",
-    image: "/packages/DayExcursions/image4.jpg",
+    image: "/packages/DayExcursions/Madu-River/hebal-garden-tour.jpg",
+    images: [
+      "/packages/DayExcursions/Madu-River/hebal-garden-tour.jpg",
+      "/packages/DayExcursions/Madu-River/fhoxicmjz1bfbdm3nwfp.jpg",
+      "/packages/DayExcursions/Madu-River/aa.jpg",
+      "/packages/DayExcursions/Madu-River/caption.jpg",
+      "/packages/DayExcursions/Madu-River/images.jpeg",
+      "/packages/DayExcursions/Madu-River/images (1).jpeg",
+      "/packages/DayExcursions/Madu-River/images (2).jpeg"
+    ],
     duration: "Full Day (8-10 Hours)",
     highlights: [
       "Scenic Madu River Boat Safari (mangrove tunnels)",
@@ -226,60 +329,260 @@ const excursionPackages: ExcursionCard[] = [
         includes: ["Crociera privata in barca", "Tour del museo delle gemme", "Ingresso giardino delle spezie", "Veicolo di lusso con aria condizionata"]
       }
     }
-  },
-  {
-    id: "elephant-sanctuary",
-    title: "Pinnawala Elephant Orphanage",
-    image: "/packages/DayExcursions/image5.jpg",
-    duration: "Full Day (7-9 Hours)",
-    highlights: [
-      "Visit Pinnawala Elephant Orphanage",
-      "Observe baby elephants being bottle-fed with milk",
-      "Watch the majestic herd bathing in the Maha Oya river",
-      "Scenic journey through lush tropical landscapes"
-    ],
-    includes: ["Orphanage Entry Tickets", "River View Lunch Access", "Private AC Car/Van", "Driver Chauffeur"],
-    localized: {
-      DE: {
-        title: "Elefantenwaisenhaus Pinnawala",
-        duration: "Ganztägig (7-9 Stunden)",
-        highlights: [
-          "Besuch des Elefantenwaisenhauses Pinnawala",
-          "Beobachten Sie, wie Babyelefanten mit der Flasche gefüttert werden",
-          "Sehen Sie der majestätischen Herde beim Baden im Fluss Maha Oya zu",
-          "Malerische Reise durch üppige tropische Landschaften"
-        ],
-        includes: ["Eintrittskarten Waisenhaus", "Mittagessen mit Flussblick", "Privates AC Auto/Van", "Fahrer Chauffeur"]
-      },
-      FR: {
-        title: "Orphelinat d'éléphants de Pinnawala",
-        duration: "Journée complète (7-9 heures)",
-        highlights: [
-          "Visitez l'orphelinat d'éléphants de Pinnawala",
-          "Observez les bébés éléphants nourris au biberon avec du lait",
-          "Regardez le troupeau majestueux se baigner dans la rivière Maha Oya",
-          "Voyage pittoresque à travers des paysages tropicaux luxuriants"
-        ],
-        includes: ["Billets d'entrée à l'orphelinat", "Accès déjeuner avec vue sur la rivière", "Voiture/Van privé climatisé", "Chauffeur de direction"]
-      },
-      IT: {
-        title: "Orfanotrofio degli elefanti di Pinnawala",
-        duration: "Giornata intera (7-9 ore)",
-        highlights: [
-          "Visita l'orfanotrofio degli elefanti di Pinnawala",
-          "Osserva gli elefanti neonati allattati con il biberon",
-          "Guarda la maestosa mandria fare il bagno nel fiume Maha Oya",
-          "Viaggio panoramico attraverso lussureggianti paesaggi tropicali"
-        ],
-        includes: ["Biglietti d'ingresso all'orfanotrofio", "Pranzo con vista sul fiume", "Auto/Van privato con aria condizionata", "Autista Chauffeur"]
-      }
-    }
   }
 ];
+
+// ─── CAROUSEL & LIGHTBOX COMPONENTS ───────────────────────────────────────
+
+function PackageImageCarousel({
+  images,
+  title,
+  onImageClick
+}: {
+  images: string[];
+  title: string;
+  onImageClick: (index: number) => void;
+}) {
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [isHovered, setIsHovered] = useState(false);
+
+  useEffect(() => {
+    if (isHovered || !images || images.length <= 1) return;
+    const interval = setInterval(() => {
+      setCurrentIndex((prev) => (prev + 1) % images.length);
+    }, 4000);
+    return () => clearInterval(interval);
+  }, [isHovered, images?.length]);
+
+  const handlePrev = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setCurrentIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1));
+  };
+
+  const handleNext = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setCurrentIndex((prev) => (prev + 1) % images.length);
+  };
+
+  if (!images || images.length === 0) return null;
+
+  return (
+    <div
+      className="relative w-full h-full overflow-hidden group select-none cursor-pointer"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      onClick={() => onImageClick(currentIndex)}
+    >
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={currentIndex}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.5 }}
+          className="absolute inset-0 w-full h-full"
+        >
+          <Image
+            src={images[currentIndex]}
+            alt={`${title} - image ${currentIndex + 1}`}
+            fill
+            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+            className="object-cover transition-transform duration-700 group-hover:scale-105"
+            priority={currentIndex === 0}
+          />
+        </motion.div>
+      </AnimatePresence>
+
+      {/* Dark overlay */}
+      <div className="absolute inset-0 bg-gradient-to-t from-[#062414] via-transparent to-transparent opacity-80" />
+
+      {/* Navigation Arrows */}
+      {images.length > 1 && (
+        <>
+          <button
+            onClick={handlePrev}
+            className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-[#061c11]/80 hover:bg-[#c5a059] border border-[#c5a059]/40 hover:border-[#c5a059] flex items-center justify-center text-white hover:text-[#061c11] opacity-0 group-hover:opacity-100 transition-all duration-300 z-10"
+            aria-label="Previous image"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <button
+            onClick={handleNext}
+            className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-[#061c11]/80 hover:bg-[#c5a059] border border-[#c5a059]/40 hover:border-[#c5a059] flex items-center justify-center text-white hover:text-[#061c11] opacity-0 group-hover:opacity-100 transition-all duration-300 z-10"
+            aria-label="Next image"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </>
+      )}
+
+      {/* Progress Dots */}
+      {images.length > 1 && (
+        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex space-x-1.5 z-10 bg-black/30 px-2.5 py-1 rounded-full backdrop-blur-sm">
+          {images.map((_, index) => (
+            <button
+              key={index}
+              onClick={(e) => {
+                e.stopPropagation();
+                setCurrentIndex(index);
+              }}
+              className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${index === currentIndex
+                ? "bg-[#c5a059] w-3"
+                : "bg-white/40 hover:bg-white/70"
+                }`}
+              aria-label={`Go to slide ${index + 1}`}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ImageLightbox({
+  images,
+  initialIndex,
+  title,
+  onClose
+}: {
+  images: string[];
+  initialIndex: number;
+  title: string;
+  onClose: () => void;
+}) {
+  const [currentIndex, setCurrentIndex] = useState(initialIndex);
+
+  useEffect(() => {
+    setCurrentIndex(initialIndex);
+  }, [initialIndex]);
+
+  const handlePrev = () => {
+    setCurrentIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1));
+  };
+
+  const handleNext = () => {
+    setCurrentIndex((prev) => (prev + 1) % images.length);
+  };
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "ArrowLeft") {
+        handlePrev();
+      } else if (e.key === "ArrowRight") {
+        handleNext();
+      } else if (e.key === "Escape") {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [images.length]);
+
+  return (
+    <AnimatePresence>
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="fixed inset-0 z-[100] w-screen h-screen bg-black/90 backdrop-blur-md select-none overflow-hidden flex flex-col items-center justify-center py-12 px-4"
+      >
+        {/* Close Button (Top Right of Screen) */}
+        <button
+          onClick={onClose}
+          className="absolute top-6 right-6 z-30 flex items-center justify-center w-12 h-12 rounded-full bg-white/10 hover:bg-[#c5a059] border border-white/10 hover:border-[#c5a059] text-white hover:text-[#061c11] transition-all duration-300 backdrop-blur-sm cursor-pointer shadow-lg"
+          aria-label="Close preview"
+        >
+          <X className="w-6 h-6" />
+        </button>
+
+        {/* Backward Navigation Button (Left Side of Screen) */}
+        {images.length > 1 && (
+          <button
+            onClick={handlePrev}
+            className="absolute left-4 md:left-8 top-1/2 -translate-y-1/2 z-30 w-12 h-12 md:w-14 md:h-14 rounded-full bg-white/10 hover:bg-[#c5a059] border border-white/10 hover:border-[#c5a059] flex items-center justify-center text-white hover:text-[#061c11] transition-all duration-300 backdrop-blur-sm cursor-pointer shadow-lg"
+            aria-label="Previous image"
+          >
+            <ChevronLeft className="w-6 h-6 md:w-8 md:h-8" />
+          </button>
+        )}
+
+        {/* Centered Image Container Box - Fixed/Identical size for all images */}
+        <div className="relative w-full max-w-4xl h-[55vh] md:h-[70vh] rounded-2xl overflow-hidden border border-[#c5a059]/40 bg-[#061c11] shadow-2xl z-20">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={currentIndex}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.3 }}
+              className="absolute inset-0 w-full h-full"
+            >
+              <Image
+                src={images[currentIndex]}
+                alt={`${title} - Preview ${currentIndex + 1}`}
+                fill
+                sizes="(max-width: 768px) 100vw, 80vw"
+                className="object-cover"
+                priority
+              />
+            </motion.div>
+          </AnimatePresence>
+
+          {/* Bottom Gradient overlay inside the container */}
+          <div className="absolute bottom-0 inset-x-0 h-24 bg-gradient-to-t from-black/90 via-black/40 to-transparent pointer-events-none z-10" />
+
+          {/* Floating Title & Counter Inside the Container at the bottom */}
+          <div className="absolute bottom-4 left-0 right-0 text-center z-20 px-6">
+            <p className="font-cinzel text-base md:text-xl font-bold text-[#c5a059] tracking-wider mb-1 drop-shadow-md">
+              {title}
+            </p>
+            <p className="font-marcellus text-[10px] md:text-xs text-white/70 tracking-widest uppercase drop-shadow-md">
+              Image {currentIndex + 1} of {images.length}
+            </p>
+          </div>
+        </div>
+
+        {/* Forward Navigation Button (Right Side of Screen) */}
+        {images.length > 1 && (
+          <button
+            onClick={handleNext}
+            className="absolute right-4 md:right-8 top-1/2 -translate-y-1/2 z-30 w-12 h-12 md:w-14 md:h-14 rounded-full bg-white/10 hover:bg-[#c5a059] border border-white/10 hover:border-[#c5a059] flex items-center justify-center text-white hover:text-[#061c11] transition-all duration-300 backdrop-blur-sm cursor-pointer shadow-lg"
+            aria-label="Next image"
+          >
+            <ChevronRight className="w-6 h-6 md:w-8 md:h-8" />
+          </button>
+        )}
+      </motion.div>
+    </AnimatePresence>
+  );
+}
 
 export default function DayExcursionsPage() {
   const { t, language } = useLanguage();
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
+  const [emailStatus, setEmailStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
+
+  // Lightbox State
+  const [lightboxData, setLightboxData] = useState<{
+    isOpen: boolean;
+    images: string[];
+    initialIndex: number;
+    title: string;
+  }>({
+    isOpen: false,
+    images: [],
+    initialIndex: 0,
+    title: ""
+  });
+
+  const handleImageClick = (images: string[], index: number, title: string) => {
+    setLightboxData({
+      isOpen: true,
+      images,
+      initialIndex: index,
+      title
+    });
+  };
 
   // Booking Form State
   const [formData, setFormData] = useState({
@@ -304,13 +607,101 @@ export default function DayExcursionsPage() {
     setIsFormModalOpen(true);
   };
 
-  const handleFormSubmit = (e: React.FormEvent) => {
+  const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const messageText = `*PrimeCarbar Travels - Day Excursion Booking Inquiry*%0A%0A👤 *Name:* ${formData.name}%0A✉️ *Email:* ${formData.email}%0A📞 *WhatsApp/Phone:* ${formData.phone}%0A📅 *Preferred Date:* ${formData.date}%0A👥 *No. of Travelers:* ${formData.travelers}%0A🗺️ *Selected Excursion:* ${formData.selectedPackage || "Custom Package"}%0A💬 *Additional Notes:* ${formData.message}`;
-    
-    // Redirect to WhatsApp
-    window.open(`https://wa.me/94717922356?text=${messageText}`, "_blank");
-    setIsFormModalOpen(false);
+
+    // Check if submitting via email or whatsapp
+    const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    const isEmail = submitter?.getAttribute("data-submit-type") === "email";
+
+    if (isEmail) {
+      setEmailStatus("submitting");
+      try {
+        const res = await fetch("https://formsubmit.co/ajax/primecarbar@gmail.com", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          body: JSON.stringify({
+            Name: formData.name,
+            Email: formData.email,
+            Phone: formData.phone,
+            Preferred_Date: formData.date,
+            Travelers: formData.travelers,
+            Excursion_Package: formData.selectedPackage || "Custom Package",
+            Message: formData.message || "No special requirements",
+            _subject: `New Day Excursion Inquiry from ${formData.name}`,
+            _template: "table"
+          }),
+        });
+
+        if (!res.ok) {
+          throw new Error("Failed to send inquiry via email");
+        }
+
+        setEmailStatus("success");
+
+        // Save to Firebase Firestore
+        await saveInquiry("day-excursions", {
+          Name: formData.name,
+          Email: formData.email,
+          Phone: formData.phone,
+          Preferred_Date: formData.date,
+          Travelers: formData.travelers,
+          Excursion_Package: formData.selectedPackage || "Custom Package",
+          Message: formData.message || "No special requirements",
+        });
+        // Reset form & close modal after 3 seconds on success
+        setTimeout(() => {
+          setFormData({
+            name: "",
+            email: "",
+            phone: "",
+            date: "",
+            travelers: "2",
+            selectedPackage: "",
+            message: ""
+          });
+          setEmailStatus("idle");
+          setIsFormModalOpen(false);
+        }, 3000);
+      } catch (err) {
+        console.error("Email submission error:", err);
+        setEmailStatus("error");
+        alert("Failed to send your inquiry via email. Please check your network or try again.");
+        setEmailStatus("idle");
+      }
+    } else {
+      // WhatsApp submit
+      const messageText = `*PrimeCarbar Travels - Day Excursion Booking Inquiry*%0A%0A👤 *Name:* ${formData.name}%0A✉️ *Email:* ${formData.email}%0A📞 *WhatsApp/Phone:* ${formData.phone}%0A📅 *Preferred Date:* ${formData.date}%0A👥 *No. of Travelers:* ${formData.travelers}%0A🗺️ *Selected Excursion:* ${formData.selectedPackage || "Custom Package"}%0A💬 *Additional Notes:* ${formData.message}`;
+
+      // Redirect to WhatsApp
+      window.open(`https://wa.me/94717922356?text=${messageText}`, "_blank");
+
+      // Reset & close modal
+      setFormData({
+        name: "",
+        email: "",
+        phone: "",
+        date: "",
+        travelers: "2",
+        selectedPackage: "",
+        message: ""
+      });
+      // Save to Firebase Firestore
+      await saveInquiry("day-excursions", {
+        Name: formData.name,
+        Email: formData.email,
+        Phone: formData.phone,
+        Preferred_Date: formData.date,
+        Travelers: formData.travelers,
+        Excursion_Package: formData.selectedPackage || "Custom Package",
+        Message: formData.message || "No special requirements",
+      });
+
+      setIsFormModalOpen(false);
+    }
   };
 
   const scrollToSection = (id: string) => {
@@ -585,6 +976,12 @@ export default function DayExcursionsPage() {
       DE: "Anfrage per WhatsApp senden",
       FR: "Envoyer via WhatsApp",
       IT: "Invia richiesta via WhatsApp"
+    },
+    sendEmail: {
+      EN: "Send Request via Email",
+      DE: "Anfrage per E-Mail senden",
+      FR: "Envoyer par e-mail",
+      IT: "Invia richiesta via e-mail"
     }
   };
 
@@ -709,22 +1106,22 @@ export default function DayExcursionsPage() {
           className="absolute inset-0"
         >
           <Image
-            src="/day-excursions-collage.png"
-            alt="Day Excursions Collage"
+            src="/packages/DayExcursions/bg-image.png"
+            alt="Day Excursions Background"
             fill
             priority
             className="object-cover object-center"
-            style={{ opacity: 0.75, filter: "brightness(0.7) contrast(1.1) saturate(1.1)" }}
+            style={{ opacity: 0.95, filter: "brightness(0.95) contrast(1.05) saturate(1.05)" }}
             placeholder="blur"
             blurDataURL={`data:image/svg+xml;base64,${typeof window === 'undefined' ? Buffer.from('<svg width="1920" height="1080" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><defs><linearGradient id="g"><stop stop-color="#333" offset="20%" /><stop stop-color="#222" offset="50%" /><stop stop-color="#333" offset="70%" /></linearGradient></defs><rect width="1920" height="1080" fill="#333" /><rect id="r" width="1920" height="1080" fill="url(#g)" /><animate xlink:href="#r" attributeName="x" from="-1920" to="1920" dur="1s" repeatCount="indefinite"  /></svg>').toString('base64') : window.btoa('<svg width="1920" height="1080" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><defs><linearGradient id="g"><stop stop-color="#333" offset="20%" /><stop stop-color="#222" offset="50%" /><stop stop-color="#333" offset="70%" /></linearGradient></defs><rect width="1920" height="1080" fill="#333" /><rect id="r" width="1920" height="1080" fill="url(#g)" /><animate xlink:href="#r" attributeName="x" from="-1920" to="1920" dur="1s" repeatCount="indefinite"  /></svg>')}`}
           />
         </motion.div>
 
-        {/* Premium Multi-layer Gradient Overlays */}
+        {/* Premium Multi-layer Gradient Overlays (Reduced opacity for better visibility) */}
         <div
           className="absolute inset-0 pointer-events-none z-10"
           style={{
-            background: "radial-gradient(ellipse at center top, rgba(6, 28, 17, 0) 0%, rgba(6, 28, 17, 0.5) 40%, rgba(6, 28, 17, 0.9) 100%), linear-gradient(to bottom, rgba(6, 28, 17, 0.2) 0%, rgba(6, 28, 17, 0.6) 50%, rgba(6, 28, 17, 0.95) 100%)"
+            background: "radial-gradient(ellipse at center top, rgba(6, 28, 17, 0) 0%, rgba(6, 28, 17, 0.1) 40%, rgba(6, 28, 17, 0.3) 100%), linear-gradient(to bottom, rgba(6, 28, 17, 0.02) 0%, rgba(6, 28, 17, 0.15) 50%, rgba(6, 28, 17, 0.35) 100%)"
           }}
         />
 
@@ -769,13 +1166,6 @@ export default function DayExcursionsPage() {
 
         {/* Outer Tropical Borders / Filigree Frames */}
         <div className="absolute inset-0 pointer-events-none z-20">
-          {/* Top Elegant Text */}
-          <div className="absolute top-6 left-1/2 -translate-x-1/2 text-center w-full px-4">
-            <span className="font-cinzel text-xl md:text-3xl font-extrabold text-[#c5a059] tracking-[0.2em] drop-shadow-lg block">
-              {getLabel("tag")}
-            </span>
-          </div>
-          
           {/* Left Decorative icons */}
           <div className="absolute left-0 bottom-0 top-0 w-32 hidden xl:flex flex-col justify-between py-12 px-6 opacity-30 text-[#c5a059]">
             <Compass className="w-8 h-8 rotate-45" />
@@ -789,154 +1179,6 @@ export default function DayExcursionsPage() {
             <Award className="w-8 h-8" />
             <Compass className="w-8 h-8 -rotate-45" />
           </div>
-        </div>
-
-        {/* Interactive Premium Badges Scattered Around Hero */}
-        <div className="absolute inset-0 hidden lg:block pointer-events-auto z-20">
-
-          {/* Badge 1: Whale Watching Mirissa */}
-          <motion.button
-            initial={{ opacity: 0, x: -50 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.5, type: "spring" }}
-            whileHover={{
-              scale: 1.08,
-              y: -4,
-              boxShadow: "0 20px 40px rgba(197, 160, 89, 0.4), 0 0 30px rgba(197, 160, 89, 0.3)"
-            }}
-            whileTap={{ scale: 0.95 }}
-            onClick={() => scrollToSection("excursions-grid")}
-            className="absolute top-[18%] left-[8%] px-6 py-3 rounded-xl border-2 text-xs text-[#c5a059] font-cinzel font-bold tracking-wider shadow-lg flex items-center space-x-3 cursor-pointer"
-            style={{
-              background: "linear-gradient(135deg, rgba(15, 81, 50, 0.85) 0%, rgba(10, 48, 26, 0.9) 100%)",
-              backdropFilter: "blur(12px)",
-              borderColor: "#c5a059",
-              boxShadow: "0 10px 30px rgba(0,0,0,0.6), inset 0 1px 2px rgba(255,255,255,0.15)"
-            }}
-          >
-            <span className="text-lg">🐳</span>
-            <span>{getLabel("badge1")}</span>
-          </motion.button>
-
-          {/* Badge 2: Yala Safari */}
-          <motion.button
-            initial={{ opacity: 0, x: 50 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.6, type: "spring" }}
-            whileHover={{
-              scale: 1.08,
-              y: -4,
-              boxShadow: "0 20px 40px rgba(197, 160, 89, 0.4), 0 0 30px rgba(197, 160, 89, 0.3)"
-            }}
-            whileTap={{ scale: 0.95 }}
-            onClick={() => scrollToSection("excursions-grid")}
-            className="absolute top-[22%] right-[10%] px-6 py-3 rounded-xl border-2 text-xs text-[#c5a059] font-cinzel font-bold tracking-wider shadow-lg flex items-center space-x-3 cursor-pointer"
-            style={{
-              background: "linear-gradient(135deg, rgba(15, 81, 50, 0.85) 0%, rgba(10, 48, 26, 0.9) 100%)",
-              backdropFilter: "blur(12px)",
-              borderColor: "#c5a059",
-              boxShadow: "0 10px 30px rgba(0,0,0,0.6), inset 0 1px 2px rgba(255,255,255,0.15)"
-            }}
-          >
-            <span className="text-lg">🐘</span>
-            <span>{getLabel("badge2")}</span>
-          </motion.button>
-
-          {/* Badge 3: Galle Old City */}
-          <motion.button
-            initial={{ opacity: 0, x: -50 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.7, type: "spring" }}
-            whileHover={{
-              scale: 1.08,
-              y: -4,
-              boxShadow: "0 20px 40px rgba(197, 160, 89, 0.4), 0 0 30px rgba(197, 160, 89, 0.3)"
-            }}
-            whileTap={{ scale: 0.95 }}
-            onClick={() => scrollToSection("excursions-grid")}
-            className="absolute top-[48%] left-[5%] px-6 py-3 rounded-xl border-2 text-xs text-[#c5a059] font-cinzel font-bold tracking-wider shadow-lg flex items-center space-x-3 cursor-pointer"
-            style={{
-              background: "linear-gradient(135deg, rgba(15, 81, 50, 0.85) 0%, rgba(10, 48, 26, 0.9) 100%)",
-              backdropFilter: "blur(12px)",
-              borderColor: "#c5a059",
-              boxShadow: "0 10px 30px rgba(0,0,0,0.6), inset 0 1px 2px rgba(255,255,255,0.15)"
-            }}
-          >
-            <span className="text-lg">🏰</span>
-            <span>{getLabel("badge3")}</span>
-          </motion.button>
-
-          {/* Badge 4: Tea Estate Visit */}
-          <motion.button
-            initial={{ opacity: 0, x: 50 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.8, type: "spring" }}
-            whileHover={{
-              scale: 1.08,
-              y: -4,
-              boxShadow: "0 20px 40px rgba(197, 160, 89, 0.4), 0 0 30px rgba(197, 160, 89, 0.3)"
-            }}
-            whileTap={{ scale: 0.95 }}
-            onClick={() => scrollToSection("excursions-grid")}
-            className="absolute top-[52%] right-[6%] px-6 py-3 rounded-xl border-2 text-xs text-[#c5a059] font-cinzel font-bold tracking-wider shadow-lg flex items-center space-x-3 cursor-pointer"
-            style={{
-              background: "linear-gradient(135deg, rgba(15, 81, 50, 0.85) 0%, rgba(10, 48, 26, 0.9) 100%)",
-              backdropFilter: "blur(12px)",
-              borderColor: "#c5a059",
-              boxShadow: "0 10px 30px rgba(0,0,0,0.6), inset 0 1px 2px rgba(255,255,255,0.15)"
-            }}
-          >
-            <span className="text-lg">🍃</span>
-            <span>{getLabel("badge4")}</span>
-          </motion.button>
-
-          {/* Badge 5: Stilt Fishing */}
-          <motion.button
-            initial={{ opacity: 0, x: -50 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.9, type: "spring" }}
-            whileHover={{
-              scale: 1.08,
-              y: -4,
-              boxShadow: "0 20px 40px rgba(197, 160, 89, 0.4), 0 0 30px rgba(197, 160, 89, 0.3)"
-            }}
-            whileTap={{ scale: 0.95 }}
-            onClick={() => scrollToSection("excursions-grid")}
-            className="absolute bottom-[20%] left-[12%] px-6 py-3 rounded-xl border-2 text-xs text-[#c5a059] font-cinzel font-bold tracking-wider shadow-lg flex items-center space-x-3 cursor-pointer"
-            style={{
-              background: "linear-gradient(135deg, rgba(15, 81, 50, 0.85) 0%, rgba(10, 48, 26, 0.9) 100%)",
-              backdropFilter: "blur(12px)",
-              borderColor: "#c5a059",
-              boxShadow: "0 10px 30px rgba(0,0,0,0.6), inset 0 1px 2px rgba(255,255,255,0.15)"
-            }}
-          >
-            <span className="text-lg">🎣</span>
-            <span>{getLabel("badge5")}</span>
-          </motion.button>
-
-          {/* Badge 6: Turtle Hatchery */}
-          <motion.button
-            initial={{ opacity: 0, x: 50 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 1, type: "spring" }}
-            whileHover={{
-              scale: 1.08,
-              y: -4,
-              boxShadow: "0 20px 40px rgba(197, 160, 89, 0.4), 0 0 30px rgba(197, 160, 89, 0.3)"
-            }}
-            whileTap={{ scale: 0.95 }}
-            onClick={() => scrollToSection("excursions-grid")}
-            className="absolute bottom-[18%] right-[14%] px-6 py-3 rounded-xl border-2 text-xs text-[#c5a059] font-cinzel font-bold tracking-wider shadow-lg flex items-center space-x-3 cursor-pointer"
-            style={{
-              background: "linear-gradient(135deg, rgba(15, 81, 50, 0.85) 0%, rgba(10, 48, 26, 0.9) 100%)",
-              backdropFilter: "blur(12px)",
-              borderColor: "#c5a059",
-              boxShadow: "0 10px 30px rgba(0,0,0,0.6), inset 0 1px 2px rgba(255,255,255,0.15)"
-            }}
-          >
-            <span className="text-lg">🐢</span>
-            <span>{getLabel("badge6")}</span>
-          </motion.button>
         </div>
 
         {/* Hero Content Area */}
@@ -991,8 +1233,8 @@ export default function DayExcursionsPage() {
               <svg className="w-20 h-20 drop-shadow-2xl" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" strokeWidth="0.5">
                 <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="0.5" opacity="0.3" />
                 <circle cx="12" cy="12" r="8" stroke="currentColor" strokeWidth="0.5" opacity="0.5" />
-                <path d="M12 2L12.5 10.5L12 12M22 12L13.5 11.5L12 12M12 22L11.5 13.5L12 12M2 12L10.5 12.5L12 12" strokeLinecap="round" strokeWidth="1.5"/>
-                <path d="M17.657 6.343L12.707 11.293L12 12M17.657 17.657L12.707 12.707L12 12M6.343 17.657L11.293 12.707L12 12M6.343 6.343L11.293 11.293L12 12" strokeLinecap="round" strokeWidth="0.5" opacity="0.6"/>
+                <path d="M12 2L12.5 10.5L12 12M22 12L13.5 11.5L12 12M12 22L11.5 13.5L12 12M2 12L10.5 12.5L12 12" strokeLinecap="round" strokeWidth="1.5" />
+                <path d="M17.657 6.343L12.707 11.293L12 12M17.657 17.657L12.707 12.707L12 12M6.343 17.657L11.293 12.707L12 12M6.343 6.343L11.293 11.293L12 12" strokeLinecap="round" strokeWidth="0.5" opacity="0.6" />
                 <circle cx="12" cy="12" r="1.5" fill="currentColor" />
               </svg>
             </motion.div>
@@ -1005,7 +1247,7 @@ export default function DayExcursionsPage() {
                 className="hidden sm:block text-[#c5a059] opacity-80 transform scale-x-[-1] cursor-pointer"
               >
                 <svg className="w-14 h-14 drop-shadow-lg" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M18.5 10c.8 0 1.5-.7 1.5-1.5S19.3 7 18.5 7s-1.5.7-1.5 1.5.7 1.5 1.5 1.5zm-5.7 3.5c-.7 0-1.3.6-1.3 1.3s.6 1.3 1.3 1.3c.7 0 1.3-.6 1.3-1.3s-.6-1.3-1.3-1.3zM22 10.5C22 5.3 17.7 1 12.5 1S3 5.3 3 10.5c0 1.5.4 3 1.1 4.3C2.8 16 2 17.9 2 20c0 1.7 1.3 3 3 3h14c1.7 0 3-1.3 3-3 0-2.1-.8-4-2.1-5.2.7-1.3 1.1-2.8 1.1-4.3zm-3 8.5c0 .6-.4 1-1 1s-1-.4-1-1v-2c0-.6.4-1 1-1s1 .4 1 1v2zm-4 1c0 .6-.4 1-1 1s-1-.4-1-1v-4c0-.6.4-1 1-1s1 .4 1 1v4zm-4 0c0 .6-.4 1-1 1s-1-.4-1-1v-4c0-.6.4-1 1-1s1 .4 1 1v4zm-3-1c0 .6-.4 1-1 1s-1-.4-1-1v-2c0-.6.4-1 1-1s1 .4 1 1v2z"/>
+                  <path d="M18.5 10c.8 0 1.5-.7 1.5-1.5S19.3 7 18.5 7s-1.5.7-1.5 1.5.7 1.5 1.5 1.5zm-5.7 3.5c-.7 0-1.3.6-1.3 1.3s.6 1.3 1.3 1.3c.7 0 1.3-.6 1.3-1.3s-.6-1.3-1.3-1.3zM22 10.5C22 5.3 17.7 1 12.5 1S3 5.3 3 10.5c0 1.5.4 3 1.1 4.3C2.8 16 2 17.9 2 20c0 1.7 1.3 3 3 3h14c1.7 0 3-1.3 3-3 0-2.1-.8-4-2.1-5.2.7-1.3 1.1-2.8 1.1-4.3zm-3 8.5c0 .6-.4 1-1 1s-1-.4-1-1v-2c0-.6.4-1 1-1s1 .4 1 1v2zm-4 1c0 .6-.4 1-1 1s-1-.4-1-1v-4c0-.6.4-1 1-1s1 .4 1 1v4zm-4 0c0 .6-.4 1-1 1s-1-.4-1-1v-4c0-.6.4-1 1-1s1 .4 1 1v4zm-3-1c0 .6-.4 1-1 1s-1-.4-1-1v-2c0-.6.4-1 1-1s1 .4 1 1v2z" />
                 </svg>
               </motion.div>
 
@@ -1053,7 +1295,7 @@ export default function DayExcursionsPage() {
                 className="hidden sm:block text-[#c5a059] opacity-80 cursor-pointer"
               >
                 <svg className="w-14 h-14 drop-shadow-lg" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M18.5 10c.8 0 1.5-.7 1.5-1.5S19.3 7 18.5 7s-1.5.7-1.5 1.5.7 1.5 1.5 1.5zm-5.7 3.5c-.7 0-1.3.6-1.3 1.3s.6 1.3 1.3 1.3c.7 0 1.3-.6 1.3-1.3s-.6-1.3-1.3-1.3zM22 10.5C22 5.3 17.7 1 12.5 1S3 5.3 3 10.5c0 1.5.4 3 1.1 4.3C2.8 16 2 17.9 2 20c0 1.7 1.3 3 3 3h14c1.7 0 3-1.3 3-3 0-2.1-.8-4-2.1-5.2.7-1.3 1.1-2.8 1.1-4.3zm-3 8.5c0 .6-.4 1-1 1s-1-.4-1-1v-2c0-.6.4-1 1-1s1 .4 1 1v2zm-4 1c0 .6-.4 1-1 1s-1-.4-1-1v-4c0-.6.4-1 1-1s1 .4 1 1v4zm-4 0c0 .6-.4 1-1 1s-1-.4-1-1v-4c0-.6.4-1 1-1s1 .4 1 1v4zm-3-1c0 .6-.4 1-1 1s-1-.4-1-1v-2c0-.6.4-1 1-1s1 .4 1 1v2z"/>
+                  <path d="M18.5 10c.8 0 1.5-.7 1.5-1.5S19.3 7 18.5 7s-1.5.7-1.5 1.5.7 1.5 1.5 1.5zm-5.7 3.5c-.7 0-1.3.6-1.3 1.3s.6 1.3 1.3 1.3c.7 0 1.3-.6 1.3-1.3s-.6-1.3-1.3-1.3zM22 10.5C22 5.3 17.7 1 12.5 1S3 5.3 3 10.5c0 1.5.4 3 1.1 4.3C2.8 16 2 17.9 2 20c0 1.7 1.3 3 3 3h14c1.7 0 3-1.3 3-3 0-2.1-.8-4-2.1-5.2.7-1.3 1.1-2.8 1.1-4.3zm-3 8.5c0 .6-.4 1-1 1s-1-.4-1-1v-2c0-.6.4-1 1-1s1 .4 1 1v2zm-4 1c0 .6-.4 1-1 1s-1-.4-1-1v-4c0-.6.4-1 1-1s1 .4 1 1v4zm-4 0c0 .6-.4 1-1 1s-1-.4-1-1v-4c0-.6.4-1 1-1s1 .4 1 1v4zm-3-1c0 .6-.4 1-1 1s-1-.4-1-1v-2c0-.6.4-1 1-1s1 .4 1 1v2z" />
                 </svg>
               </motion.div>
             </div>
@@ -1160,9 +1402,9 @@ export default function DayExcursionsPage() {
               style={{ zIndex: -1 }}
             />
           </motion.button>
-          
+
           {/* Subtle scroll indicator */}
-          <motion.div 
+          <motion.div
             animate={{ y: [0, 8, 0] }}
             transition={{ repeat: Infinity, duration: 1.5 }}
             onClick={() => scrollToSection("excursions-grid")}
@@ -1179,7 +1421,7 @@ export default function DayExcursionsPage() {
       <section className="py-16 bg-[#092918] border-y border-[#c5a059]/20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
-            
+
             <div className="flex flex-col items-center p-6 rounded-xl border border-[#c5a059]/10 bg-[#061c11]/40">
               <div className="w-12 h-12 rounded-full border border-[#c5a059]/40 flex items-center justify-center mb-4 text-[#c5a059] bg-[#0f5132]/35">
                 <Shield className="w-6 h-6" />
@@ -1211,7 +1453,7 @@ export default function DayExcursionsPage() {
       {/* ─── EXCURSION HIGHLIGHTS GRID ───────────────────────────────────── */}
       <section id="excursions-grid" className="py-24 bg-[#0a2f1c] relative">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          
+
           {/* Header */}
           <div className="text-center mb-16">
             <span className="font-marcellus text-xs text-[#c5a059] tracking-[0.35em] uppercase block mb-3">{getLabel("curatedTag")}</span>
@@ -1243,20 +1485,16 @@ export default function DayExcursionsPage() {
                     boxShadow: "0 10px 30px rgba(0,0,0,0.5)"
                   }}
                 >
-                  {/* Image Container with Zoom effect */}
+                  {/* Image Container with Carousel and click-to-preview */}
                   <div className="relative h-48 md:h-64 overflow-hidden group">
-                    <Image 
-                      src={pkg.image} 
-                      alt={localizedTitle} 
-                      fill
-                      className="object-cover transition-transform duration-700 group-hover:scale-110" 
-                      placeholder="blur"
-                      blurDataURL={`data:image/svg+xml;base64,${typeof window === 'undefined' ? Buffer.from('<svg width="700" height="475" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><defs><linearGradient id="g"><stop stop-color="#333" offset="20%" /><stop stop-color="#222" offset="50%" /><stop stop-color="#333" offset="70%" /></linearGradient></defs><rect width="700" height="475" fill="#333" /><rect id="r" width="700" height="475" fill="url(#g)" /><animate xlink:href="#r" attributeName="x" from="-700" to="700" dur="1s" repeatCount="indefinite"  /></svg>').toString('base64') : window.btoa('<svg width="700" height="475" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><defs><linearGradient id="g"><stop stop-color="#333" offset="20%" /><stop stop-color="#222" offset="50%" /><stop stop-color="#333" offset="70%" /></linearGradient></defs><rect width="700" height="475" fill="#333" /><rect id="r" width="700" height="475" fill="url(#g)" /><animate xlink:href="#r" attributeName="x" from="-700" to="700" dur="1s" repeatCount="indefinite"  /></svg>')}`}
+                    <PackageImageCarousel
+                      images={pkg.images}
+                      title={localizedTitle}
+                      onImageClick={(imgIdx) => handleImageClick(pkg.images, imgIdx, localizedTitle)}
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#062414] via-transparent to-transparent opacity-80" />
-                    
+
                     {/* Floating Badge (Duration) */}
-                    <div className="absolute top-4 right-4 bg-[#c5a059] text-[#061c11] text-[10px] font-bold tracking-wider uppercase px-3 py-1 rounded font-marcellus border border-[#c5a059]">
+                    <div className="absolute top-4 right-4 bg-[#c5a059] text-[#061c11] text-[10px] font-bold tracking-wider uppercase px-3 py-1 rounded font-marcellus border border-[#c5a059] z-10">
                       {localizedDuration}
                     </div>
                   </div>
@@ -1267,7 +1505,7 @@ export default function DayExcursionsPage() {
                       <h3 className="font-cinzel text-base md:text-lg lg:text-xl font-bold text-[#c5a059] mb-3 md:mb-4 min-h-[48px] md:min-h-[56px] flex items-center">
                         {localizedTitle}
                       </h3>
-                      
+
                       {/* Highlights list */}
                       <div className="space-y-2 md:space-y-3 mb-4 md:mb-6">
                         <span className="text-[9px] md:text-[10px] font-semibold tracking-wider text-white/50 uppercase block font-marcellus">{getLabel("highlightsLabel")}</span>
@@ -1315,7 +1553,7 @@ export default function DayExcursionsPage() {
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="flex flex-col md:flex-row items-center justify-between gap-8 p-8 md:p-12 rounded-2xl border border-[#c5a059]/40 bg-gradient-to-r from-[#0b3c22] to-[#062414] shadow-2xl">
-            
+
             <div className="flex-1 text-center md:text-left">
               <span className="text-[10px] font-bold tracking-[0.25em] text-[#c5a059] uppercase block mb-2 font-marcellus">{getLabel("customTag")}</span>
               <h3 className="font-cinzel text-xl md:text-2xl font-bold text-white mb-3">
@@ -1327,7 +1565,7 @@ export default function DayExcursionsPage() {
             </div>
 
             <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto shrink-0 justify-center">
-              <motion.button 
+              <motion.button
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => openInquiryModal("Custom Itinerary Excursion")}
@@ -1335,8 +1573,8 @@ export default function DayExcursionsPage() {
               >
                 {getLabel("inquireBtn")}
               </motion.button>
-              
-              <motion.a 
+
+              <motion.a
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.98 }}
                 href="https://wa.me/94717922356?text=Hello%20PrimeCarbar%20Travels!%20I%20would%20like%20to%20customize%20a%20private%20day%20excursion%20package."
@@ -1357,9 +1595,9 @@ export default function DayExcursionsPage() {
       <AnimatePresence>
         {isFormModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            
+
             {/* Backdrop */}
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -1368,17 +1606,17 @@ export default function DayExcursionsPage() {
             />
 
             {/* Modal Container */}
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="relative w-full max-w-xl rounded-2xl border border-[#c5a059] p-6 md:p-8 overflow-hidden shadow-2xl z-10"
+              className="relative w-full max-w-xl rounded-2xl border border-[#c5a059] p-6 md:p-8 max-h-[90vh] overflow-y-auto shadow-2xl z-10"
               style={{
                 background: "linear-gradient(135deg, #0b3c22 0%, #062414 100%)"
               }}
             >
               <div className="absolute top-4 right-4">
-                <button 
+                <button
                   onClick={() => setIsFormModalOpen(false)}
                   className="text-white/60 hover:text-white p-1 transition-colors"
                 >
@@ -1401,120 +1639,173 @@ export default function DayExcursionsPage() {
               </div>
 
               {/* Form fields */}
-              <form onSubmit={handleFormSubmit} className="space-y-4">
-                <div>
-                  <label className="block text-[10px] font-semibold text-[#c5a059] uppercase tracking-wider mb-1 font-marcellus">{getLabel("fullName")}</label>
-                  <input 
-                    type="text" 
-                    name="name"
-                    required
-                    value={formData.name}
-                    onChange={handleInputChange}
-                    placeholder="Enter your full name"
-                    className="w-full px-4 py-2.5 rounded-lg text-sm bg-[#061c11]/80 border border-[#c5a059]/40 text-white placeholder-white/30 focus:outline-none focus:border-[#c5a059] transition-all"
-                  />
+              {emailStatus === "success" ? (
+                <div className="flex flex-col items-center justify-center py-12 text-center">
+                  <motion.div
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    className="w-16 h-16 bg-[#c5a059]/20 text-[#c5a059] rounded-full flex items-center justify-center mb-4 border border-[#c5a059]/40"
+                  >
+                    <Check className="w-8 h-8" />
+                  </motion.div>
+                  <h3 className="font-cinzel text-xl font-bold text-white mb-2">Inquiry Sent Successfully!</h3>
+                  <p className="font-marcellus text-sm text-white/70 max-w-sm">
+                    Your request has been sent to our team. We will get back to you at {formData.email} as soon as possible.
+                  </p>
                 </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ) : (
+                <form onSubmit={handleFormSubmit} className="space-y-4">
                   <div>
-                    <label className="block text-[10px] font-semibold text-[#c5a059] uppercase tracking-wider mb-1 font-marcellus">{getLabel("email")}</label>
-                    <input 
-                      type="email" 
-                      name="email"
+                    <label className="block text-[10px] font-semibold text-[#c5a059] uppercase tracking-wider mb-1 font-marcellus">{getLabel("fullName")}</label>
+                    <input
+                      type="text"
+                      name="name"
                       required
-                      value={formData.email}
+                      value={formData.name}
                       onChange={handleInputChange}
-                      placeholder="e.g. name@email.com"
+                      placeholder="Enter your full name"
                       className="w-full px-4 py-2.5 rounded-lg text-sm bg-[#061c11]/80 border border-[#c5a059]/40 text-white placeholder-white/30 focus:outline-none focus:border-[#c5a059] transition-all"
                     />
                   </div>
-                  <div>
-                    <label className="block text-[10px] font-semibold text-[#c5a059] uppercase tracking-wider mb-1 font-marcellus">{getLabel("phone")}</label>
-                    <input 
-                      type="tel" 
-                      name="phone"
-                      required
-                      value={formData.phone}
-                      onChange={handleInputChange}
-                      placeholder="e.g. +1 234 567 890"
-                      className="w-full px-4 py-2.5 rounded-lg text-sm bg-[#061c11]/80 border border-[#c5a059]/40 text-white placeholder-white/30 focus:outline-none focus:border-[#c5a059] transition-all"
-                    />
-                  </div>
-                </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-[10px] font-semibold text-[#c5a059] uppercase tracking-wider mb-1 font-marcellus">{getLabel("prefDate")}</label>
-                    <input 
-                      type="date" 
-                      name="date"
-                      required
-                      value={formData.date}
-                      onChange={handleInputChange}
-                      className="w-full px-4 py-2.5 rounded-lg text-sm bg-[#061c11]/80 border border-[#c5a059]/40 text-white focus:outline-none focus:border-[#c5a059] transition-all"
-                    />
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-[10px] font-semibold text-[#c5a059] uppercase tracking-wider mb-1 font-marcellus">{getLabel("email")}</label>
+                      <input
+                        type="email"
+                        name="email"
+                        required
+                        value={formData.email}
+                        onChange={handleInputChange}
+                        placeholder="e.g. name@email.com"
+                        className="w-full px-4 py-2.5 rounded-lg text-sm bg-[#061c11]/80 border border-[#c5a059]/40 text-white placeholder-white/30 focus:outline-none focus:border-[#c5a059] transition-all"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-semibold text-[#c5a059] uppercase tracking-wider mb-1 font-marcellus">{getLabel("phone")}</label>
+                      <input
+                        type="tel"
+                        name="phone"
+                        required
+                        value={formData.phone}
+                        onChange={handleInputChange}
+                        placeholder="e.g. +1 234 567 890"
+                        className="w-full px-4 py-2.5 rounded-lg text-sm bg-[#061c11]/80 border border-[#c5a059]/40 text-white placeholder-white/30 focus:outline-none focus:border-[#c5a059] transition-all"
+                      />
+                    </div>
                   </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-[10px] font-semibold text-[#c5a059] uppercase tracking-wider mb-1 font-marcellus">{getLabel("prefDate")}</label>
+                      <input
+                        type="date"
+                        name="date"
+                        required
+                        value={formData.date}
+                        onChange={handleInputChange}
+                        className="w-full px-4 py-2.5 rounded-lg text-sm bg-[#061c11]/80 border border-[#c5a059]/40 text-white focus:outline-none focus:border-[#c5a059] transition-all"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-semibold text-[#c5a059] uppercase tracking-wider mb-1 font-marcellus">{t.servicesPage.paxSelect}</label>
+                      <select
+                        name="travelers"
+                        value={formData.travelers}
+                        onChange={handleInputChange}
+                        className="w-full px-4 py-2.5 rounded-lg text-sm bg-[#061c11] border border-[#c5a059]/40 text-white focus:outline-none focus:border-[#c5a059] transition-all"
+                      >
+                        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => (
+                          <option key={n} value={n} className="bg-[#062414]">{n} {n > 1 ? getLabel("travelersText") : getLabel("travelerText")}</option>
+                        ))}
+                        <option value="10+" className="bg-[#062414]">{getLabel("groupText")}</option>
+                      </select>
+                    </div>
+                  </div>
+
                   <div>
-                    <label className="block text-[10px] font-semibold text-[#c5a059] uppercase tracking-wider mb-1 font-marcellus">{t.servicesPage.paxSelect}</label>
-                    <select 
-                      name="travelers"
-                      value={formData.travelers}
+                    <label className="block text-[10px] font-semibold text-[#c5a059] uppercase tracking-wider mb-1 font-marcellus">{getLabel("selectedPackageLabel")}</label>
+                    <select
+                      name="selectedPackage"
+                      value={formData.selectedPackage}
                       onChange={handleInputChange}
                       className="w-full px-4 py-2.5 rounded-lg text-sm bg-[#061c11] border border-[#c5a059]/40 text-white focus:outline-none focus:border-[#c5a059] transition-all"
                     >
-                      {[1,2,3,4,5,6,7,8,9,10].map(n => (
-                        <option key={n} value={n} className="bg-[#062414]">{n} {n > 1 ? getLabel("travelersText") : getLabel("travelerText")}</option>
-                      ))}
-                      <option value="10+" className="bg-[#062414]">{getLabel("groupText")}</option>
+                      <option value="" className="bg-[#062414]">Select a Package</option>
+                      {excursionPackages.map(pkg => {
+                        const localTitle = getLocalizedValue(pkg, "title", language);
+                        return (
+                          <option key={pkg.id} value={localTitle} className="bg-[#062414]">{localTitle}</option>
+                        );
+                      })}
+                      <option value="Custom Itinerary Excursion" className="bg-[#062414]">Customized / Multiple Packages</option>
                     </select>
                   </div>
-                </div>
 
-                <div>
-                  <label className="block text-[10px] font-semibold text-[#c5a059] uppercase tracking-wider mb-1 font-marcellus">{getLabel("selectedPackageLabel")}</label>
-                  <select 
-                    name="selectedPackage"
-                    value={formData.selectedPackage}
-                    onChange={handleInputChange}
-                    className="w-full px-4 py-2.5 rounded-lg text-sm bg-[#061c11] border border-[#c5a059]/40 text-white focus:outline-none focus:border-[#c5a059] transition-all"
-                  >
-                    <option value="" className="bg-[#062414]">Select a Package</option>
-                    {excursionPackages.map(pkg => {
-                      const localTitle = getLocalizedValue(pkg, "title", language);
-                      return (
-                        <option key={pkg.id} value={localTitle} className="bg-[#062414]">{localTitle}</option>
-                      );
-                    })}
-                    <option value="Custom Itinerary Excursion" className="bg-[#062414]">Customized / Multiple Packages</option>
-                  </select>
-                </div>
+                  <div>
+                    <label className="block text-[10px] font-semibold text-[#c5a059] uppercase tracking-wider mb-1 font-marcellus">{getLabel("specialRequests")}</label>
+                    <textarea
+                      name="message"
+                      rows={3}
+                      value={formData.message}
+                      onChange={handleInputChange}
+                      placeholder={getLabel("placeholderSpecial")}
+                      className="w-full px-4 py-2.5 rounded-lg text-sm bg-[#061c11]/80 border border-[#c5a059]/40 text-white placeholder-white/30 focus:outline-none focus:border-[#c5a059] transition-all resize-none"
+                    />
+                  </div>
 
-                <div>
-                  <label className="block text-[10px] font-semibold text-[#c5a059] uppercase tracking-wider mb-1 font-marcellus">{getLabel("specialRequests")}</label>
-                  <textarea 
-                    name="message"
-                    rows={3}
-                    value={formData.message}
-                    onChange={handleInputChange}
-                    placeholder={getLabel("placeholderSpecial")}
-                    className="w-full px-4 py-2.5 rounded-lg text-sm bg-[#061c11]/80 border border-[#c5a059]/40 text-white placeholder-white/30 focus:outline-none focus:border-[#c5a059] transition-all resize-none"
-                  />
-                </div>
+                  <div className="flex flex-col space-y-3 pt-2">
+                    {/* WhatsApp Submit Button */}
+                    <motion.button
+                      type="submit"
+                      data-submit-type="whatsapp"
+                      disabled={emailStatus === "submitting"}
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      className="w-full py-4 rounded-lg font-bold text-sm tracking-wider uppercase font-marcellus text-[#061c11] bg-[#c5a059] hover:bg-[#c5a059]/90 transition-all duration-300 shadow-lg flex items-center justify-center space-x-2 disabled:opacity-50"
+                    >
+                      <Send className="w-4 h-4" />
+                      <span>{getLabel("sendWhatsapp")}</span>
+                    </motion.button>
 
-                <motion.button
-                  type="submit"
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  className="w-full py-4 mt-2 rounded-lg font-bold text-sm tracking-wider uppercase font-marcellus text-[#061c11] bg-[#c5a059] hover:bg-[#c5a059]/90 transition-all duration-300 shadow-lg flex items-center justify-center space-x-2"
-                >
-                  <Send className="w-4 h-4" />
-                  <span>{getLabel("sendWhatsapp")}</span>
-                </motion.button>
-              </form>
+                    {/* Email Submit Button */}
+                    <motion.button
+                      type="submit"
+                      data-submit-type="email"
+                      disabled={emailStatus === "submitting"}
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      className="w-full py-4 rounded-lg font-bold text-sm tracking-wider uppercase font-marcellus border-2 bg-transparent hover:bg-[#c5a059]/10 transition-all duration-300 shadow-lg flex items-center justify-center space-x-2 disabled:opacity-50"
+                      style={{
+                        borderColor: "#c5a059",
+                        color: "#c5a059"
+                      }}
+                    >
+                      {emailStatus === "submitting" ? (
+                        <Loader2 className="w-4 h-4 animate-spin" style={{ color: "#c5a059" }} />
+                      ) : (
+                        <Mail className="w-4 h-4" style={{ color: "#c5a059" }} />
+                      )}
+                      <span style={{ color: "#c5a059" }}>
+                        {emailStatus === "submitting" ? "Sending..." : getLabel("sendEmail")}
+                      </span>
+                    </motion.button>
+                  </div>
+                </form>
+              )}
             </motion.div>
           </div>
         )}
       </AnimatePresence>
+
+      {lightboxData.isOpen && (
+        <ImageLightbox
+          images={lightboxData.images}
+          initialIndex={lightboxData.initialIndex}
+          title={lightboxData.title}
+          onClose={() => setLightboxData((prev) => ({ ...prev, isOpen: false }))}
+        />
+      )}
 
       <Footer />
     </>

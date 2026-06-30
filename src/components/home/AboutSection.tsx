@@ -14,6 +14,8 @@ import {
   Gem,
   Star,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Package,
   Navigation,
@@ -23,6 +25,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 export default function AboutSection() {
   const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<"vision" | "mission">("vision");
+  const [isBioExpanded, setIsBioExpanded] = useState(false);
   const [dbAboutData, setDbAboutData] = useState<{
     texts?: any;
     images?: string[];
@@ -58,7 +61,7 @@ export default function AboutSection() {
     founderBadge: dbAboutData.texts?.founderBadge || "SLTDA CERTIFIED",
     founderName: dbAboutData.texts?.founderName || "Ajith Wickramasinghe, B. Sc. Mgt",
     founderTitle: dbAboutData.texts?.founderTitle || "National Tourist Guide Lecturer / Founder & Managing Director",
-    founderBio: dbAboutData.texts?.founderBio || "As the Founder and Managing Director of PRIME Carbar Travels and Events, I am committed to crafting tailor-made, unforgettable travel experiences using my deep local expertise. As a government-licensed National Tourist Guide — the highest grade guide category in the Sri Lankan tourism industry — I am certified by the Sri Lanka Tourism Development Authority (SLTDA). With over 15 years of extensive experience, I am deeply passionate about hosting private and group tours, and I take great pride in creating fabulous, lifelong memories for my guests by showcasing the true beauty of Sri Lanka.",
+    founderBio: dbAboutData.texts?.founderBio || `PRIME CarBar Tours & Travels commenced its operations in 2009 in Galle, the Southern Capital of Sri Lanka, to cater to the growing transport and tour requirements in the tourism industry.\n\nInitially, we started as a transfer service with a unique approach to providing high-quality service at affordable rates. With the development of the country's situation, we expanded our services as a tour operator for our international guests. Today, we assist foreign travelers in fulfilling their transfers, travel arrangements, and round tours covering all of Sri Lanka.\n\nWe are based in Galle, the capital of the Southern Province, with our own fleet of vehicles to offer the best travel services for our exclusive clients.\n\nWe use only experienced and SLTDA-licensed tour guides and chauffeurs to ensure the quality of our services at competitive prices. Our tour experts are ready to help you craft your dream tour in Sri Lanka with unforgettable memories, including local experiences and hotel reservations matching your expectations. We are ready to provide services 24 hours a day, 365 days a year.\n\nOur services start with assistance at the airport, meeting and greeting, airport transfers, train ticket reservations, city tours, wildlife tours, whale watching tours, sightseeing tours, adventure tours, and customizable tours matching your expectations. We use comfortable luxury vehicles for the tours we organize, fully covered with road safety and insurance.\n\nAll our offers are transparent with no hidden costs. Our private airport transfer services from Colombo to any destination in Sri Lanka are available at the most competitive rates. Special discounts apply when you book tour packages including transport and accommodation through us. We work closely with most of the reputed hotels in Sri Lanka, from small homestays up to luxurious star-class hotels, offering agent rates to help reduce your travel cost. Please drop us an email with your requirements. We are ready to help you organize and experience the best holiday in Sri Lanka.`,
     founderYearsExcellence: dbAboutData.texts?.founderYearsExcellence || "15+ Years of Excellence",
     ctaButtonText: dbAboutData.texts?.ctaButtonText || t.aboutSection.planTour
   };
@@ -454,12 +457,51 @@ export default function AboutSection() {
 
                     <div className="h-px w-full mb-3" style={{ background: "linear-gradient(90deg, rgba(201,168,76,0.4), transparent)" }} />
 
-                    <p
-                      className="text-xs leading-relaxed"
-                      style={{ color: "rgba(255,255,255,0.75)" }}
-                    >
-                      {currentAbout.founderBio}
-                    </p>
+                    {(() => {
+                      const bioText = currentAbout.founderBio;
+                      const paragraphs = bioText.split(/\n+/).map((p: string) => p.trim()).filter(Boolean);
+                      const isLong = paragraphs.length > 2 || bioText.length > 350;
+                      
+                      return (
+                        <>
+                          <div
+                            className="text-xs leading-relaxed transition-all duration-300"
+                            style={{ color: "rgba(255,255,255,0.75)" }}
+                          >
+                            {isLong && !isBioExpanded ? (
+                              <>
+                                <p className="mb-3">{paragraphs[0]}</p>
+                                <p>{paragraphs[1]}...</p>
+                              </>
+                            ) : (
+                              paragraphs.map((p: string, idx: number) => (
+                                <p key={idx} className={idx < paragraphs.length - 1 ? "mb-3" : ""}>
+                                  {p}
+                                </p>
+                              ))
+                            )}
+                          </div>
+                          
+                          {isLong && (
+                            <button
+                              onClick={() => setIsBioExpanded(!isBioExpanded)}
+                              className="inline-flex items-center gap-1 text-xs font-bold mt-3 transition-colors duration-200 hover:text-white focus:outline-none"
+                              style={{ color: "#C9A84C" }}
+                            >
+                              {isBioExpanded ? (
+                                <>
+                                  Read Less <ChevronUp className="w-3 h-3" />
+                                </>
+                              ) : (
+                                <>
+                                  Read More <ChevronDown className="w-3 h-3" />
+                                </>
+                              )}
+                            </button>
+                          )}
+                        </>
+                      );
+                    })()}
                   </div>
 
                   {/* Rating stars */}

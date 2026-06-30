@@ -3,9 +3,9 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
-import { 
-  Compass, MapPin, Calendar, Star, Users, MessageSquare, 
-  Send, Phone, Mail, Award, Shield, Check, Clock, ChevronDown, ChevronRight, X 
+import {
+  Compass, MapPin, Calendar, Star, Users, MessageSquare,
+  Send, Phone, Mail, Award, Shield, Check, Clock, ChevronDown, ChevronRight, X, Loader2
 } from "lucide-react";
 import TopBar from "@/components/navigation/TopBar";
 import Navbar from "@/components/navigation/Navbar";
@@ -13,6 +13,7 @@ import Footer from "@/components/navigation/Footer";
 import { useTourPackages } from "@/hooks/useTourPackages";
 import { themeConfig } from "@/config/themeConfig";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { saveInquiry } from "@/utils/saveInquiry";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 30 },
@@ -25,7 +26,8 @@ export default function RoundToursPage() {
   const [selectedCategoryDropdown, setSelectedCategoryDropdown] = useState(false);
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [selectedPackageTitle, setSelectedPackageTitle] = useState("");
-  
+  const [emailStatus, setEmailStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
+
   // Booking Form State
   const [formData, setFormData] = useState({
     name: "",
@@ -57,13 +59,101 @@ export default function RoundToursPage() {
     setIsFormModalOpen(true);
   };
 
-  const handleFormSubmit = (e: React.FormEvent) => {
+  const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const messageText = `*PrimeCarbar Travels - Round Tour Booking Inquiry*%0A%0A👤 *Name:* ${formData.name}%0A✉️ *Email:* ${formData.email}%0A📞 *WhatsApp/Phone:* ${formData.phone}%0A📅 *Preferred Start Date:* ${formData.date}%0A👥 *No. of Travelers:* ${formData.travelers}%0A🗺️ *Selected Round Tour:* ${formData.selectedPackage || "Custom Package"}%0A💬 *Additional Notes:* ${formData.message}`;
-    
-    // Redirect to WhatsApp
-    window.open(`https://wa.me/94717922356?text=${messageText}`, "_blank");
-    setIsFormModalOpen(false);
+
+    // Check if submitting via email or whatsapp
+    const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    const isEmail = submitter?.getAttribute("data-submit-type") === "email";
+
+    if (isEmail) {
+      setEmailStatus("submitting");
+      try {
+        const res = await fetch("https://formsubmit.co/ajax/primecarbar@gmail.com", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          body: JSON.stringify({
+            Name: formData.name,
+            Email: formData.email,
+            Phone: formData.phone,
+            Start_Date: formData.date,
+            Travelers: formData.travelers,
+            Tour_Package: formData.selectedPackage || "Custom Package",
+            Message: formData.message || "No special requirements",
+            _subject: `New Round Tour Inquiry from ${formData.name}`,
+            _template: "table"
+          }),
+        });
+
+        if (!res.ok) {
+          throw new Error("Failed to send inquiry via email");
+        }
+
+        setEmailStatus("success");
+
+        // Save to Firebase Firestore
+        await saveInquiry("round-tours", {
+          Name: formData.name,
+          Email: formData.email,
+          Phone: formData.phone,
+          Start_Date: formData.date,
+          Travelers: formData.travelers,
+          Tour_Package: formData.selectedPackage || "Custom Package",
+          Message: formData.message || "No special requirements",
+        });
+        // Reset form & close modal after 3 seconds on success
+        setTimeout(() => {
+          setFormData({
+            name: "",
+            email: "",
+            phone: "",
+            date: "",
+            travelers: "2",
+            selectedPackage: "",
+            message: ""
+          });
+          setEmailStatus("idle");
+          setIsFormModalOpen(false);
+        }, 3000);
+      } catch (err) {
+        console.error("Email submission error:", err);
+        setEmailStatus("error");
+        alert("Failed to send your inquiry via email. Please check your network or try again.");
+        setEmailStatus("idle");
+      }
+    } else {
+      // WhatsApp submit
+      const messageText = `*PrimeCarbar Travels - Round Tour Booking Inquiry*%0A%0A👤 *Name:* ${formData.name}%0A✉️ *Email:* ${formData.email}%0A📞 *WhatsApp/Phone:* ${formData.phone}%0A📅 *Preferred Start Date:* ${formData.date}%0A👥 *No. of Travelers:* ${formData.travelers}%0A🗺️ *Selected Round Tour:* ${formData.selectedPackage || "Custom Package"}%0A💬 *Additional Notes:* ${formData.message}`;
+
+      // Redirect to WhatsApp
+      window.open(`https://wa.me/94717922356?text=${messageText}`, "_blank");
+
+      // Reset & close modal
+      setFormData({
+        name: "",
+        email: "",
+        phone: "",
+        date: "",
+        travelers: "2",
+        selectedPackage: "",
+        message: ""
+      });
+      // Save to Firebase Firestore
+      await saveInquiry("round-tours", {
+        Name: formData.name,
+        Email: formData.email,
+        Phone: formData.phone,
+        Start_Date: formData.date,
+        Travelers: formData.travelers,
+        Tour_Package: formData.selectedPackage || "Custom Package",
+        Message: formData.message || "No special requirements",
+      });
+
+      setIsFormModalOpen(false);
+    }
   };
 
   const scrollToSection = (id: string) => {
@@ -272,6 +362,12 @@ export default function RoundToursPage() {
       DE: "Anfrage per WhatsApp senden",
       FR: "Envoyer via WhatsApp",
       IT: "Invia richiesta via WhatsApp"
+    },
+    sendEmail: {
+      EN: "Send Request via Email",
+      DE: "Anfrage per E-Mail senden",
+      FR: "Envoyer par e-mail",
+      IT: "Invia richiesta via e-mail"
     }
   };
 
@@ -297,11 +393,11 @@ export default function RoundToursPage() {
       <section className="relative min-h-[80vh] flex items-center justify-center overflow-hidden py-24" style={{ paddingTop: "120px" }}>
         {/* Background Overlay */}
         <div className="absolute inset-0 bg-[#0a180e]" />
-        
+
         {/* Scenic Backdrop */}
-        <div 
+        <div
           className="absolute inset-0 bg-cover bg-center scale-105 transform transition-transform duration-10000"
-          style={{ 
+          style={{
             backgroundImage: "url('https://images.unsplash.com/photo-1552465011-b4e21bf6e79a?auto=format&fit=crop&q=80&w=1600')",
             opacity: 0.45,
             filter: "brightness(0.65) contrast(1.1)"
@@ -309,13 +405,13 @@ export default function RoundToursPage() {
         />
 
         {/* Dark Vignette Overlay */}
-        <div 
+        <div
           className="absolute inset-0 pointer-events-none z-10"
-          style={{ 
+          style={{
             background: "radial-gradient(circle at center, rgba(10, 24, 14, 0.1) 0%, rgba(10, 24, 14, 0.8) 100%), linear-gradient(to bottom, rgba(10, 24, 14, 0.1) 0%, rgba(10, 24, 14, 0.95) 100%)"
           }}
         />
-        
+
         <div className="absolute top-0 left-0 right-0 h-px" style={{ background: "linear-gradient(90deg, transparent, #C9A84C, transparent)" }} />
 
         {/* Hero Content Area */}
@@ -373,7 +469,7 @@ export default function RoundToursPage() {
       <section className="py-16 bg-[#2a301c] border-y border-white/5">
         <div className="container-custom">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
-            
+
             <div className="flex flex-col items-center p-6 rounded-xl border border-white/5 bg-[#3B4427]/20">
               <div className="w-12 h-12 rounded-full border flex items-center justify-center mb-4 text-white" style={{ borderColor: themeConfig.colors.secondary, backgroundColor: "rgba(132,181,159,0.1)" }}>
                 <Shield className="w-6 h-6" style={{ color: themeConfig.colors.secondary }} />
@@ -405,7 +501,7 @@ export default function RoundToursPage() {
       {/* ─── TOURS GRID ──────────────────────────────────────────────────── */}
       <section id="round-tours-grid" className="py-24 bg-white">
         <div className="container-custom">
-          
+
           {/* Section Header */}
           <div className="text-center mb-16">
             <span className="text-xs font-semibold tracking-[0.25em] uppercase block mb-3" style={{ color: themeConfig.colors.primary }}>
@@ -431,7 +527,7 @@ export default function RoundToursPage() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.5, delay: idx * 0.1 }}
-                  whileHover={{ 
+                  whileHover={{
                     y: -12,
                     boxShadow: "0 20px 40px rgba(0,0,0,0.12)",
                     borderColor: themeConfig.colors.secondary
@@ -440,15 +536,15 @@ export default function RoundToursPage() {
                 >
                   {/* Image Container */}
                   <div className="relative h-64 overflow-hidden group">
-                    <img 
-                      src={pkg.images && pkg.images[0] ? pkg.images[0] : "https://images.unsplash.com/photo-1552465011-b4e21bf6e79a?w=800"} 
-                      alt={localizedTitle} 
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" 
+                    <img
+                      src={pkg.images && pkg.images[0] ? pkg.images[0] : "https://images.unsplash.com/photo-1552465011-b4e21bf6e79a?w=800"}
+                      alt={localizedTitle}
+                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent" />
-                    
+
                     {/* Duration Badge */}
-                    <div 
+                    <div
                       className="absolute top-4 left-4 text-white text-xs font-bold tracking-wider uppercase px-4 py-2 rounded-full border border-white/20 backdrop-blur-md flex items-center gap-1.5"
                       style={{ backgroundColor: themeConfig.colors.primaryAlpha }}
                     >
@@ -459,7 +555,7 @@ export default function RoundToursPage() {
                     {/* Rating Badge */}
                     <div className="absolute bottom-4 right-4 bg-white/95 text-gray-900 text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1 shadow-md">
                       <Star className="w-3.5 h-3.5 fill-yellow-400 text-yellow-400" />
-                      <span>{pkg.rating || 5.0} ({pkg.reviews || 0})</span>
+                      <span className="!text-black">{pkg.rating || 5.0} ({pkg.reviews || 0})</span>
                     </div>
                   </div>
 
@@ -469,11 +565,11 @@ export default function RoundToursPage() {
                       <h3 className="text-xl font-bold text-gray-900 mb-3 min-h-[56px] flex items-center">
                         {localizedTitle}
                       </h3>
-                      
+
                       <p className="text-sm text-gray-600 mb-6 leading-relaxed line-clamp-3">
                         {localizedDescription}
                       </p>
-                      
+
                       {/* Destinations Covered */}
                       <div className="mb-6">
                         <span className="text-[10px] font-bold tracking-wider text-gray-400 uppercase block mb-2">{t.toursPage.destinationsCovered}</span>
@@ -503,17 +599,17 @@ export default function RoundToursPage() {
                     {/* Actions */}
                     <div className="grid grid-cols-2 gap-3 mt-4 border-t border-gray-100 pt-5">
                       <Link href={`/tours/${pkg.slug}`}>
-                        <button 
+                        <button
                           className="w-full py-3 rounded-xl border-2 font-bold text-xs tracking-widest uppercase transition-all duration-200 hover:bg-gray-50 text-center"
-                          style={{ borderColor: themeConfig.colors.primary, color: themeConfig.colors.primary }}
+                          style={{ borderColor: themeConfig.colors.primary, color: themeConfig.colors.primary, backgroundColor: themeConfig.colors.textLight }}
                         >
                           {t.packages.readMore}
                         </button>
                       </Link>
-                      <button 
+                      <button
                         onClick={() => openInquiryModal(localizedTitle)}
-                        className="w-full py-3 rounded-xl font-bold text-xs tracking-widest uppercase transition-all duration-300 text-white hover:shadow-lg"
-                        style={{ backgroundColor: themeConfig.colors.primary }}
+                        className="w-full py-3 rounded-xl font-bold text-xs tracking-widest uppercase transition-all duration-300 bg-[#e9c46a] hover:bg-[#dfb15b] hover:shadow-lg"
+                        style={{ color: "#000000", fontWeight: "bold" }}
                       >
                         {t.packages.bookNow}
                       </button>
@@ -534,7 +630,7 @@ export default function RoundToursPage() {
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="flex flex-col md:flex-row items-center justify-between gap-8 p-8 md:p-12 rounded-2xl border border-white/10 bg-[#3B4427] shadow-2xl">
-            
+
             <div className="flex-1 text-center md:text-left">
               <span className="text-[10px] font-bold tracking-[0.25em] uppercase block mb-2" style={{ color: themeConfig.colors.secondary }}>{getLabel("customizeTag")}</span>
               <h3 className="text-xl md:text-2xl font-bold text-white mb-3">
@@ -546,7 +642,7 @@ export default function RoundToursPage() {
             </div>
 
             <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto shrink-0 justify-center">
-              <motion.button 
+              <motion.button
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => openInquiryModal("Custom Itinerary Excursion")}
@@ -555,8 +651,8 @@ export default function RoundToursPage() {
               >
                 {getLabel("inquireBtn")}
               </motion.button>
-              
-              <motion.a 
+
+              <motion.a
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.98 }}
                 href={`https://wa.me/94717922356?text=Hello%20PrimeCarbar%20Travels!%20I%20would%20like%20to%20customize%20a%20private%20round%20tour%20package.`}
@@ -577,9 +673,9 @@ export default function RoundToursPage() {
       <AnimatePresence>
         {isFormModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            
+
             {/* Backdrop */}
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -588,14 +684,14 @@ export default function RoundToursPage() {
             />
 
             {/* Modal Container */}
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
               className="relative w-full max-w-xl rounded-2xl border border-gray-100 p-6 md:p-8 overflow-hidden shadow-2xl z-10 bg-white"
             >
               <div className="absolute top-4 right-4">
-                <button 
+                <button
                   onClick={() => setIsFormModalOpen(false)}
                   className="text-gray-400 hover:text-gray-600 p-1 transition-colors"
                 >
@@ -618,117 +714,161 @@ export default function RoundToursPage() {
               </div>
 
               {/* Form fields */}
-              <form onSubmit={handleFormSubmit} className="space-y-4">
-                <div>
-                  <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">{getLabel("fullName")}</label>
-                  <input 
-                    type="text" 
-                    name="name"
-                    required
-                    value={formData.name}
-                    onChange={handleInputChange}
-                    placeholder="Enter your full name"
-                    className="w-full px-4 py-2.5 rounded-lg text-sm bg-gray-50 border border-gray-200 text-gray-900 placeholder-gray-400 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-all"
-                  />
+              {emailStatus === "success" ? (
+                <div className="flex flex-col items-center justify-center py-12 text-center">
+                  <motion.div
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mb-4"
+                  >
+                    <Check className="w-8 h-8" />
+                  </motion.div>
+                  <h3 className="text-xl font-bold text-gray-900 mb-2">Inquiry Sent Successfully!</h3>
+                  <p className="text-sm text-gray-500 max-w-sm">
+                    Your request has been sent to our team. We will get back to you at {formData.email} as soon as possible.
+                  </p>
                 </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ) : (
+                <form onSubmit={handleFormSubmit} className="space-y-4">
                   <div>
-                    <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">{getLabel("email")}</label>
-                    <input 
-                      type="email" 
-                      name="email"
+                    <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">{getLabel("fullName")}</label>
+                    <input
+                      type="text"
+                      name="name"
                       required
-                      value={formData.email}
+                      value={formData.name}
                       onChange={handleInputChange}
-                      placeholder="e.g. name@email.com"
+                      placeholder="Enter your full name"
                       className="w-full px-4 py-2.5 rounded-lg text-sm bg-gray-50 border border-gray-200 text-gray-900 placeholder-gray-400 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-all"
                     />
                   </div>
-                  <div>
-                    <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">{getLabel("phone")}</label>
-                    <input 
-                      type="tel" 
-                      name="phone"
-                      required
-                      value={formData.phone}
-                      onChange={handleInputChange}
-                      placeholder="e.g. +1 234 567 890"
-                      className="w-full px-4 py-2.5 rounded-lg text-sm bg-gray-50 border border-gray-200 text-gray-900 placeholder-gray-400 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-all"
-                    />
-                  </div>
-                </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">{getLabel("startDate")}</label>
-                    <input 
-                      type="date" 
-                      name="date"
-                      required
-                      value={formData.date}
-                      onChange={handleInputChange}
-                      className="w-full px-4 py-2.5 rounded-lg text-sm bg-gray-50 border border-gray-200 text-gray-900 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-all"
-                    />
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">{getLabel("email")}</label>
+                      <input
+                        type="email"
+                        name="email"
+                        required
+                        value={formData.email}
+                        onChange={handleInputChange}
+                        placeholder="e.g. name@email.com"
+                        className="w-full px-4 py-2.5 rounded-lg text-sm bg-gray-50 border border-gray-200 text-gray-900 placeholder-gray-400 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-all"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">{getLabel("phone")}</label>
+                      <input
+                        type="tel"
+                        name="phone"
+                        required
+                        value={formData.phone}
+                        onChange={handleInputChange}
+                        placeholder="e.g. +1 234 567 890"
+                        className="w-full px-4 py-2.5 rounded-lg text-sm bg-gray-50 border border-gray-200 text-gray-900 placeholder-gray-400 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-all"
+                      />
+                    </div>
                   </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">{getLabel("startDate")}</label>
+                      <input
+                        type="date"
+                        name="date"
+                        required
+                        value={formData.date}
+                        onChange={handleInputChange}
+                        className="w-full px-4 py-2.5 rounded-lg text-sm bg-gray-50 border border-gray-200 text-gray-900 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-all"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">{t.servicesPage.paxSelect}</label>
+                      <select
+                        name="travelers"
+                        value={formData.travelers}
+                        onChange={handleInputChange}
+                        className="w-full px-4 py-2.5 rounded-lg text-sm bg-gray-50 border border-gray-200 text-gray-900 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-all"
+                      >
+                        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => (
+                          <option key={n} value={n}>{n} {n > 1 ? getLabel("travelersText") : getLabel("travelerText")}</option>
+                        ))}
+                        <option value="10+">{getLabel("groupText")}</option>
+                      </select>
+                    </div>
+                  </div>
+
                   <div>
-                    <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">{t.servicesPage.paxSelect}</label>
-                    <select 
-                      name="travelers"
-                      value={formData.travelers}
+                    <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">{getLabel("selectedPackageLabel")}</label>
+                    <select
+                      name="selectedPackage"
+                      value={formData.selectedPackage}
                       onChange={handleInputChange}
                       className="w-full px-4 py-2.5 rounded-lg text-sm bg-gray-50 border border-gray-200 text-gray-900 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-all"
                     >
-                      {[1,2,3,4,5,6,7,8,9,10].map(n => (
-                        <option key={n} value={n}>{n} {n > 1 ? getLabel("travelersText") : getLabel("travelerText")}</option>
-                      ))}
-                      <option value="10+">{getLabel("groupText")}</option>
+                      <option value="">Select a Tour</option>
+                      {tourPackages.map(pkg => {
+                        const localTitle = getLocalizedValue(pkg, "title", language);
+                        return (
+                          <option key={pkg.id} value={localTitle}>{localTitle}</option>
+                        );
+                      })}
+                      <option value="Custom Itinerary Excursion">Customized Round Tour</option>
                     </select>
                   </div>
-                </div>
 
-                <div>
-                  <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">{getLabel("selectedPackageLabel")}</label>
-                  <select 
-                    name="selectedPackage"
-                    value={formData.selectedPackage}
-                    onChange={handleInputChange}
-                    className="w-full px-4 py-2.5 rounded-lg text-sm bg-gray-50 border border-gray-200 text-gray-900 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-all"
-                  >
-                    <option value="">Select a Tour</option>
-                    {tourPackages.map(pkg => {
-                      const localTitle = getLocalizedValue(pkg, "title", language);
-                      return (
-                        <option key={pkg.id} value={localTitle}>{localTitle}</option>
-                      );
-                    })}
-                    <option value="Custom Itinerary Excursion">Customized Round Tour</option>
-                  </select>
-                </div>
+                  <div>
+                    <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">{getLabel("specialRequests")}</label>
+                    <textarea
+                      name="message"
+                      rows={3}
+                      value={formData.message}
+                      onChange={handleInputChange}
+                      placeholder={getLabel("placeholderSpecial")}
+                      className="w-full px-4 py-2.5 rounded-lg text-sm bg-gray-50 border border-gray-200 text-gray-900 placeholder-gray-400 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-all resize-none"
+                    />
+                  </div>
 
-                <div>
-                  <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">{getLabel("specialRequests")}</label>
-                  <textarea 
-                    name="message"
-                    rows={3}
-                    value={formData.message}
-                    onChange={handleInputChange}
-                    placeholder={getLabel("placeholderSpecial")}
-                    className="w-full px-4 py-2.5 rounded-lg text-sm bg-gray-50 border border-gray-200 text-gray-900 placeholder-gray-400 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-all resize-none"
-                  />
-                </div>
+                  <div className="flex flex-col space-y-3 pt-2">
+                    {/* WhatsApp Submit Button */}
+                    <motion.button
+                      type="submit"
+                      data-submit-type="whatsapp"
+                      disabled={emailStatus === "submitting"}
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      className="w-full py-4 rounded-lg font-bold text-sm tracking-wider uppercase text-white shadow-lg flex items-center justify-center space-x-2 transition-all duration-300 disabled:opacity-50"
+                      style={{ backgroundColor: themeConfig.colors.primary }}
+                    >
+                      <Send className="w-4 h-4" />
+                      <span>{getLabel("sendWhatsapp")}</span>
+                    </motion.button>
 
-                <motion.button
-                  type="submit"
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  className="w-full py-4 mt-2 rounded-lg font-bold text-sm tracking-wider uppercase text-white shadow-lg flex items-center justify-center space-x-2 transition-all duration-300"
-                  style={{ backgroundColor: themeConfig.colors.primary }}
-                >
-                  <Send className="w-4 h-4" />
-                  <span>{getLabel("sendWhatsapp")}</span>
-                </motion.button>
-              </form>
+                    {/* Email Submit Button */}
+                    <motion.button
+                      type="submit"
+                      data-submit-type="email"
+                      disabled={emailStatus === "submitting"}
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      className="w-full py-4 rounded-lg font-bold text-sm tracking-wider uppercase border-2 flex items-center justify-center space-x-2 transition-all duration-300 shadow-md disabled:opacity-50"
+                      style={{
+                        borderColor: themeConfig.colors.primary,
+                        color: themeConfig.colors.primary,
+                      }}
+                    >
+                      {emailStatus === "submitting" ? (
+                        <Loader2 className="w-4 h-4 animate-spin" style={{ color: themeConfig.colors.primary }} />
+                      ) : (
+                        <Mail className="w-4 h-4" style={{ color: themeConfig.colors.primary }} />
+                      )}
+                      <span style={{ color: themeConfig.colors.primary }}>
+                        {emailStatus === "submitting" ? "Sending..." : getLabel("sendEmail")}
+                      </span>
+                    </motion.button>
+                  </div>
+                </form>
+              )}
             </motion.div>
           </div>
         )}

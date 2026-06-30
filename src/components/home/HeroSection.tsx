@@ -47,7 +47,7 @@ export default function HeroSection() {
     return () => unsubHero();
   }, []);
 
-  const activeImages = dbHeroData.images?.length ? dbHeroData.images : heroImages;
+  const activeImages = heroImages;
 
   const currentHero = {
     tagline: dbHeroData.content?.tagline || t.hero.tagline,
