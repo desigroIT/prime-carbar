@@ -87,7 +87,7 @@ export default function AirportTransfersPage() {
 
     // Send via email using FormSubmit
     try {
-      await fetch("https://formsubmit.co/ajax/primecarbar@gmail.com", {
+      await fetch("https://formsubmit.co/ajax/info@primecarbar.com", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

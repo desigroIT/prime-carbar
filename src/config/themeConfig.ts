@@ -26,7 +26,7 @@ export const themeConfig = {
 
   contact: {
     hotline: "+94 717922356",
-    email: "primecarbar@gmail.com",
+    email: "info@primecarbar.com",
     address: "No 185, Kanampitiya Road, Galle, Sri Lanka",
     mapLink: "https://maps.app.goo.gl/U91DoRioChYMwBx1A?g_st=aw",
   },

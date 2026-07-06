@@ -70,7 +70,7 @@ export default function AllToursPage() {
 
     // Send via email using FormSubmit
     try {
-      await fetch("https://formsubmit.co/ajax/primecarbar@gmail.com", {
+      await fetch("https://formsubmit.co/ajax/info@primecarbar.com", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -273,8 +273,8 @@ export default function AllToursPage() {
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
                 className={`px-6 py-2.5 rounded-lg text-xs md:text-sm font-bold transition-all ${activeTab === tab.id
-                    ? "text-white shadow"
-                    : "text-gray-600 hover:text-gray-900"
+                  ? "text-white shadow"
+                  : "text-gray-600 hover:text-gray-900"
                   }`}
                 style={{
                   backgroundColor: activeTab === tab.id ? themeConfig.colors.primary : "transparent"

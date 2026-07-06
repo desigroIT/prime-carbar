@@ -98,13 +98,21 @@ export default function Navbar() {
             {/* Logo */}
             <Link href="/">
               <motion.div
-                className="text-2xl md:text-3xl font-heading font-bold cursor-pointer"
+                className="flex items-center gap-2.5 text-2xl md:text-3xl font-heading font-bold cursor-pointer"
                 style={{ textShadow: '0 2px 8px rgba(0,0,0,0.5)' }}
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
               >
-                <span style={{ color: themeConfig.colors.secondary, filter: 'drop-shadow(0 1px 4px rgba(0,0,0,0.4))' }}>Prime</span>
-                <span className="text-white" style={{ filter: 'drop-shadow(0 1px 4px rgba(0,0,0,0.4))' }}>Carbar</span>
+                <img
+                  src="/logo/logo.jpeg"
+                  alt="Prime Carbar Logo"
+                  className="w-9 h-9 md:w-11 md:h-11 rounded-full object-cover m-1 border-2"
+                  style={{ borderColor: themeConfig.colors.secondary }}
+                />
+                <div>
+                  <span style={{ color: themeConfig.colors.secondary, filter: 'drop-shadow(0 1px 4px rgba(0,0,0,0.4))' }}>Prime</span>
+                  <span className="text-white" style={{ filter: 'drop-shadow(0 1px 4px rgba(0,0,0,0.4))' }}> Carbar</span>
+                </div>
               </motion.div>
             </Link>
 
@@ -138,7 +146,7 @@ export default function Navbar() {
                   {item.dropdown && activeDropdown === item.label && (
                     <>
                       {/* Click outside overlay */}
-                      <div 
+                      <div
                         className="fixed inset-0 z-40 bg-transparent cursor-default"
                         onClick={(e) => {
                           e.stopPropagation();
@@ -306,10 +314,20 @@ export default function Navbar() {
             >
               {/* Drawer Header */}
               <div className="flex justify-between items-center mb-8 pb-4 border-b border-white/10">
-                <div className="text-xl font-heading font-bold cursor-pointer">
-                  <span style={{ color: themeConfig.colors.secondary }}>Prime</span>
-                  <span className="text-white">Carbar</span>
-                </div>
+                <Link href="/" onClick={() => setIsMobileMenuOpen(false)}>
+                  <div className="flex items-center gap-2 text-xl font-heading font-bold cursor-pointer">
+                    <img
+                      src="/logo/logo.jpeg"
+                      alt="Prime Carbar Logo"
+                      className="w-8 h-8 rounded-full object-cover border"
+                      style={{ borderColor: themeConfig.colors.secondary }}
+                    />
+                    <div>
+                      <span style={{ color: themeConfig.colors.secondary }}>Prime</span>
+                      <span className="text-white"> Carbar</span>
+                    </div>
+                  </div>
+                </Link>
                 <button
                   onClick={() => setIsMobileMenuOpen(false)}
                   className="text-white hover:text-[#84b59f] transition-colors p-1"

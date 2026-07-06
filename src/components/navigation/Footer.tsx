@@ -203,7 +203,7 @@ export default function Footer() {
               className="transition-all"
             >
               <div className="bg-[#e9c46a] hover:bg-[#dfb15b] px-6 py-3 rounded-lg shadow-md transition-colors">
-                <p className="!text-black font-bold text-sm">ASMET Member</p>
+                <p className="!text-black font-bold text-sm">SLTDA Licensed Guide</p>
               </div>
             </motion.div>
           </div>
@@ -213,6 +213,9 @@ export default function Footer() {
         <div className="border-t border-white/10 pt-8 mt-8">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-white/60 text-center md:text-left">
             <p>{t.footer.copyright}</p>
+            <p className="text-white/40 text-xs">
+              Government Registered Business Certificate No: 260703035
+            </p>
             <p>
               {t.footer.designedBy}{" "}
               <span style={{ color: themeConfig.colors.secondary }} className="font-semibold">

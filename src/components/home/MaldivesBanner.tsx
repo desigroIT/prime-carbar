@@ -8,6 +8,7 @@ import { themeConfig } from "@/config/themeConfig";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { db } from "@/config/firebase";
 import { doc, onSnapshot } from "firebase/firestore";
+import OutboundInquiryModal from "./OutboundInquiryModal";
 
 export default function MaldivesBanner() {
   const { t } = useLanguage();
@@ -16,6 +17,7 @@ export default function MaldivesBanner() {
 
   const [dbOutbound, setDbOutbound] = useState<any>(null);
   const [loaded, setLoaded] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   useEffect(() => {
     const unsub = onSnapshot(doc(db, "outbound", "config"), (docSnap) => {
@@ -46,7 +48,7 @@ export default function MaldivesBanner() {
   const badgeNumber = dbOutbound?.badgeNumber || "26";
   const badgeText = dbOutbound?.badgeText || t.maldivesSection.atollsToExplore;
   const buttonText = dbOutbound?.buttonText || t.maldivesSection.explorePackages;
-  
+
   const highlights = dbOutbound?.highlights || [
     t.maldivesSection.crystalWaters,
     t.maldivesSection.privateIslands,
@@ -114,14 +116,13 @@ export default function MaldivesBanner() {
                 })}
               </div>
 
-              <Link href="/maldives">
-                <button
-                  className="claymorphic px-8 py-4 rounded-full text-white font-semibold hover:scale-105 transition-transform"
-                  style={{ backgroundColor: themeConfig.colors.secondary }}
-                >
-                  {buttonText}
-                </button>
-              </Link>
+              <button
+                onClick={() => setIsModalOpen(true)}
+                className="claymorphic px-8 py-4 rounded-full text-white font-semibold hover:scale-105 transition-transform"
+                style={{ backgroundColor: themeConfig.colors.secondary }}
+              >
+                {buttonText}
+              </button>
             </div>
           </motion.div>
 
@@ -172,7 +173,7 @@ export default function MaldivesBanner() {
                 <div className="text-center">
                   <div
                     className="text-4xl font-bold mb-1"
-                    style={{ color: themeConfig.colors.primary }}
+                    style={{ color: themeConfig.colors.textLight }}
                   >
                     {badgeNumber}
                   </div>
@@ -183,6 +184,11 @@ export default function MaldivesBanner() {
           </motion.div>
         </div>
       </div>
+      <OutboundInquiryModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        packageName={countryName}
+      />
     </section>
   );
 }

@@ -142,7 +142,7 @@ export default function ContactForm() {
     setIsSubmitting(true);
 
     try {
-      const res = await fetch("https://formsubmit.co/ajax/primecarbar@gmail.com", {
+      const res = await fetch("https://formsubmit.co/ajax/info@primecarbar.com", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

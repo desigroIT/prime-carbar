@@ -2135,7 +2135,7 @@ export default function AdminDashboard() {
             <Database className="w-4 h-4 text-[#5bc48e]" />
             <span className="font-semibold text-emerald-400">Database Status</span>
           </div>
-          <p className="text-emerald-500/80 font-mono">primecarbar-dce43</p>
+          <p className="text-emerald-500/80 font-mono">primecarbar-c90a5</p>
           <p className="mt-2 text-[10px] text-slate-500">v1.0.0 • React & Firestore</p>
         </div>
       </aside>

@@ -7,7 +7,61 @@ import { themeConfig } from "@/config/themeConfig";
 import { db } from "@/config/firebase";
 import { collection, onSnapshot } from "firebase/firestore";
 
-const galleryImages = Array.from({ length: 47 }, (_, i) => `image${i + 1}.jpeg`);
+const galleryImages = [
+  "image1.jpeg",
+  "image2.jpeg",
+  "image3.jpeg",
+  "image4.jpeg",
+  "image5.jpeg",
+  "image6.jpeg",
+  "image06.jpeg",
+  "image7.jpeg",
+  "image8.jpeg",
+  "image9.jpeg",
+  "image10.jpeg",
+  "image11.jpeg",
+  "image12.jpeg",
+  "image13.jpeg",
+  "image14.jpeg",
+  "image15.jpeg",
+  "image16.jpeg",
+  "image17.jpeg",
+  "image18.jpeg",
+  "image19.jpeg",
+  "image20.jpeg",
+  "image21.jpeg",
+  "image22.jpeg",
+  "image23.jpeg",
+  "image24.jpeg",
+  "image25.jpeg",
+  "image26.jpeg",
+  "image27.jpeg",
+  "image28.jpeg",
+  "image29.jpeg",
+  "image30.jpeg",
+  "image31.jpeg",
+  "image32.jpeg",
+  "image33.jpeg",
+  "image34.jpeg",
+  "image35.jpeg",
+  "image36.jpeg",
+  "image37.jpeg",
+  "image38.jpeg",
+  "image39.jpeg",
+  "image40.jpeg",
+  "image41.jpeg",
+  "image42.jpeg",
+  "image43.jpeg",
+  "image44.jpeg",
+  "image45.jpeg",
+  "image46.jpeg",
+  "image47.jpeg",
+  "image48.jpeg",
+  "image49.jpeg",
+  "image51.jpeg",
+  "image52.jpeg"
+];
+
 
 export default function ImageGallery() {
   const [showDefaults, setShowDefaults] = useState(true);

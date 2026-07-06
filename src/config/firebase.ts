@@ -3,14 +3,15 @@ import { getAnalytics, isSupported } from "firebase/analytics";
 import { getFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyBeXf0AuP74TwmAWIA13g4ecyv9gKu2Q2I",
-  authDomain: "primecarbar-dce43.firebaseapp.com",
-  projectId: "primecarbar-dce43",
-  storageBucket: "primecarbar-dce43.firebasestorage.app",
-  messagingSenderId: "50313940930",
-  appId: "1:50313940930:web:c5160cdfa03a6743e3d05b",
-  measurementId: "G-WGRXP7RFL1"
+  apiKey: "AIzaSyAhxruSCZ0svm5VbySU1H1OILOUz9MBe98",
+  authDomain: "primecarbar-c90a5.firebaseapp.com",
+  projectId: "primecarbar-c90a5",
+  storageBucket: "primecarbar-c90a5.firebasestorage.app",
+  messagingSenderId: "199066028362",
+  appId: "1:199066028362:web:169f2906b034bf27cf19b3",
+  measurementId: "G-GP1HDEBDYX"
 };
+
 
 // Initialize Firebase
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
