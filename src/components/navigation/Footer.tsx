@@ -188,16 +188,8 @@ export default function Footer() {
           viewport={{ once: true }}
           className="flex flex-col sm:flex-row justify-center items-center gap-4 sm:gap-8 py-8 border-t border-white/10"
         >
-          <p className="text-white/60 text-sm">Approved & Certified By:</p>
+
           <div className="flex flex-wrap justify-center gap-4">
-            <motion.div
-              whileHover={{ scale: 1.05 }}
-              className="transition-all"
-            >
-              <div className="bg-[#e9c46a] hover:bg-[#dfb15b] px-6 py-3 rounded-lg shadow-md transition-colors">
-                <p className="!text-black font-bold text-sm">SLTDA Approved</p>
-              </div>
-            </motion.div>
             <motion.div
               whileHover={{ scale: 1.05 }}
               className="transition-all"

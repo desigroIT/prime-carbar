@@ -1,0 +1,20 @@
+# PrimeCarbar Travels - robots.txt
+User-agent: *
+Allow: /
+Disallow: /admin-primecarbar98
+Disallow: /auth
+Disallow: /api/
+
+# Sitemaps
+Sitemap: https://primecarbar.com/sitemap.xml
+
+# Crawl delay (optional)
+Crawl-delay: 1
+
+# Google specific
+User-agent: Googlebot
+Allow: /
+
+# Bing specific
+User-agent: Bingbot
+Allow: /
